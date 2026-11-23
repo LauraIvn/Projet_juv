@@ -1024,7 +1024,7 @@ Model diagnostic
 ```{r}
 # résidus indépendants du temps
 testph <- cox.zph(cox)
-test_ph
+testph
 
 ggcoxzph(testph)
 
