@@ -6,7 +6,8 @@ editor: visual
 
 ## Quarto
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+Quarto enables you to weave together content and executable code into a finished document.
+To learn more about Quarto see <https://quarto.org>.
 
 ## Libraries
 
@@ -17,6 +18,8 @@ library(sf)
 library(ggplot2)
 library(units)
 library(Hmsc)
+library(survival)
+library(survminer)
 library(spatstat)
 ```
 
@@ -309,7 +312,6 @@ juv_placette_SWI <- terra::extract(SWI,st_buffer(juv_placette_sf,4),ID=FALSE,bin
   as.data.frame() |> 
   rename(SWI=4) |> 
   select(-ID)
-
 
 ```
 
@@ -929,21 +931,14 @@ plotVariancePartitioning(mod_HMSC_2_mean, VP = VP_2_mean,
 
 Mean ilum and mean NCI
 
-# Cox
+# Cox model
+
+### Data preparation:
 
 ```{r}
-#install.packages("survival")
-#install.packages("survminer")
-library(survival)
-library(survminer)
-```
-
-Data preparation:
-
-```{r}
-juvsurvie <- juvP %>% filter(P92==0) %>% #on enlève les arbres présents au début
-  mutate(Mort = ifelse(P16==1, 0, 1), #si présent à la fin: pas mort
-           
+juvsurvie <- juvP %>% filter(P92==0) %>% #removing trees present at the beginning
+  mutate(Mort = ifelse(P16==1, 0, 1), #if trees are present at the end they didnt die
+         
              date_mort = case_when(
               P93 == 1 & P95 == 0 ~ 1995,
               P95 == 1 & P02 == 0 ~ 2002,
@@ -951,7 +946,7 @@ juvsurvie <- juvP %>% filter(P92==0) %>% #on enlève les arbres présents au dé
               P05 == 1 & P08 == 0 ~ 2008,
               P08 == 1 & P13 == 0 ~ 2013,
               P13 == 1 & P16 == 0 ~ 2016), 
-            
+         
             date_recrutement = case_when(
               P92 == 0 & P93 == 1 ~ 1993,
               P93 == 0 & P95 == 1 ~ 1995,
@@ -960,47 +955,91 @@ juvsurvie <- juvP %>% filter(P92==0) %>% #on enlève les arbres présents au dé
               P05 == 0 & P08 == 1 ~ 2008,
               P08 == 0 & P13 == 1 ~ 2013,
               P13 == 0 & P16 == 1 ~ 2016),
-            # les recrues recensées mortes n'auront pas de previouscensusyear dans le tableau donc pas de time -> OK
+            #recruits listed as dead will not have a “previouscensusyear” in the table, so no “time” -> OK
             
             Previous_CensusYear = case_when(
-              date_mort == 1995 ~ 1992,
+              date_mort == 1995 ~ 1993,
               date_mort == 2002 ~ 1995,
               date_mort == 2005 ~ 2002,
               date_mort == 2008 ~ 2005,
               date_mort == 2013 ~ 2008,
-              date_mort == 2016 ~ 2013)) %>%
+              date_mort == 2016 ~ 2013),
+         
+         #adding the diameter at death age:
+         diametre_mort = case_when(
+           Previous_CensusYear == 1992 ~ D92,
+           Previous_CensusYear == 1995 ~ D95,
+           Previous_CensusYear == 2002 ~ as.numeric(D02),
+           Previous_CensusYear == 2005 ~ D05,
+           Previous_CensusYear == 2008 ~ D08,
+           Previous_CensusYear == 2013 ~ D13)) %>%
   
-  #les recrutés en 2016 ont un time de 0: autant les enlever (jsp comment le modèle réagit à ça)
+  #removing recruits in 2016 (not sure if necessary)
   filter(!date_recrutement==2016) %>%
   
-  left_join(juv_lidar %>% select(ID, ilum_2004), by = "ID") %>%
+  #removing species with less than 30 dead recruits
+  group_by(sp) %>% filter(sum(Mort == 1, na.rm = TRUE) >= 30) %>% ungroup() %>%
   
+  #adding side variables
+  left_join(juv_lidar %>% select(ID, ilum_2004), by = "ID") %>%
+  left_join(juv_placette_SWI %>% select(Placette, SWI), by="Placette") %>%
+  
+  #creating "time" variable for cox
   mutate(Census_gap = date_mort - Previous_CensusYear) %>%
-  # décimale aléatoire pour l'âge au moment du décès
-  mutate(random = ifelse(!is.na(Census_gap), round(runif(n(), 0, Census_gap), 1), NA)) %>%
+  # random decimal for age at death; could also take the middle of the interval
+  mutate(random = ifelse(!is.na(Census_gap), round(runif(n(), 0.1, Census_gap), 1), NA)) %>%
   mutate(age_mort = Previous_CensusYear - date_recrutement + random,
          fin=2016,
          duree = fin - date_recrutement,
          Time=ifelse(Mort==1, age_mort, duree))
+
+juv_lidar_placette_mean<- juv_lidar %>% group_by(Placette) %>%mutate(ilum_mean=(ilum_2004+ilum_2009+ilum_2015)/3) |> select(ilum_mean) %>% slice(1)
+
+juvsurvie <- left_join(juvsurvie, juv_lidar_placette_mean, by="Placette")
 ```
 
-individus avec que des 0 -\> produisent des NA\
-Proviennent des NA de juvP construit à partir du commentaire "REC" ommis dans 700 arbres recrutés
+### Global models
+
+#### ilum_2004
 
 ```{r}
-juvP[juvP$P92==0 & juvP$P93==0 &juvP$P95==0 &juvP$P02==0 &juvP$P05==0 &juvP$P08==0 &juvP$P13==0 &juvP$P16==0, ]
+cox1 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_2004 + cluster(Placette), data=juvsurvie)
+summary(cox1)
+
+cox.zph(cox1)
+
+
 ```
 
-Running the model
+#### mean_ilum
 
 ```{r}
-cox <- coxph(Surv(Time, Mort) ~ ilum_2004 * sp, data=juvsurvie)
-summary(cox)
 
-cox2 <- coxph(Surv(Time, Mort) ~ ilum_2004, data=juvsurvie[])
+cox2 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + cluster(Placette), data=juvsurvie)
+summary(cox2)
+```
+
+#### mean_ilum+mean_ilum²
+
+```{r}
+cox3 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + sp:I(ilum_mean^2) + cluster(Placette), data=juvsurvie)
+summary(cox3)
+
+cox3b <- coxph(Surv(Time, Mort) ~ sp * (SWI + ilum_mean + I(ilum_mean^2)) + cluster(Placette), data = juvsurvie)
 
 # Kaplan Meier curve
-ggsurvplot(survfit(cox), ggtheme=theme_minimal(), data=juvsurvie)
+ggsurvplot(survfit(cox3b), ggtheme=theme_minimal(), data=juvsurvie[juvsurvie$sp=="Jacaranda copaia",])
+```
+
+```{r}
+cox1b <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_2004, data=juvsurvie)
+cox2b <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean, data=juvsurvie)
+cox3b <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + sp:I(ilum_mean^2), data=juvsurvie)
+
+AIC(cox1b, cox2b, cox3b)
+AIC(cox1b, cox3b)
+AIC(cox2b, cox3b)
+
 ```
 
 Model diagnostic
@@ -1017,4 +1056,20 @@ ggcoxdiagnostics(cox, type = "dfbeta" , linear.predictions = F, ggtheme=theme_bw
 
 # Testing non linearity for continuous variables
 
+```
+
+### Species models
+
+```{r}
+coxef <- coxph(Surv(Time, Mort) ~ SWI + ilum_mean + I(ilum_mean^2) + cluster(Placette), data=juvsurvie[juvsurvie$sp=="Eperua falcata",])
+summary(coxef)
+
+coxqr <- coxph(Surv(Time, Mort) ~ SWI + ilum_mean + I(ilum_mean^2) + cluster(Placette), data=juvsurvie[juvsurvie$sp=="Qualea rosea",])
+summary(coxqr)
+
+coxs1 <- coxph(Surv(Time, Mort) ~ SWI + ilum_mean + I(ilum_mean^2) + cluster(Placette), data=juvsurvie[juvsurvie$sp=="Symphonia sp.1",])
+summary(coxs1)
+
+coxdg <- coxph(Surv(Time, Mort) ~ SWI + ilum_mean + I(ilum_mean^2) + cluster(Placette), data=juvsurvie[juvsurvie$sp=="Dicorynia guianensis",])
+summary(coxdg)
 ```
