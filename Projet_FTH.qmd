@@ -21,6 +21,9 @@ library(Hmsc)
 library(survival)
 library(survminer)
 library(spatstat)
+library(gridExtra)
+library(paletteer)
+library(corrplot)
 ```
 
 ## Tidying
@@ -523,14 +526,14 @@ bw <- attr(density(mean_density_ppp),"sigma") #Isolating the bandwidth
 create_ppp <- function(plot,sp,window){ as.data.frame(guy_ad_plot[plot])[which(as.data.frame(guy_ad_plot[plot])[,4]==sp),]|> 
     as.ppp(W=window) }#Function creating a ppp object per plot named guy_add_ppp_plot. WARNING Window created based on trees but better with plot border
 
-guy_ad_ppp_matrix <- matrix(vector("list",12*24),nrow=12,ncol=24)#Create a matrix of list, each case will be the density of the species j and plot i
+guy_ad_ppp_matrix <- matrix(vector("list",12*19),nrow=12,ncol=19)#Create a matrix of list, each case will be the density of the species j and plot i
 sigma=c()
 
 for (i in 1:12){
   bbox=st_bbox(plot[which(plot$Plot==i),])
   window=c(bbox["xmin"],bbox["xmax"],bbox["ymin"],bbox["ymax"])
-  for (j in 1:24){
-   guy_ad_ppp_matrix[[i,j]]=density(create_ppp(i,levels(as.factor(guy_ad_2015$sp))[j],window))
+  for (j in 1:19){
+   guy_ad_ppp_matrix[[i,j]]=density(create_ppp(i,levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j],window))
    sigma=c(sigma,attr(guy_ad_ppp_matrix[[i,j]],"sigma"))
   }
 }
@@ -543,14 +546,14 @@ juv_density <- juv |>
   select(Placette,PAR) |> 
   distinct(Placette,.keep_all = TRUE)
   
-for (j in 1:24){ #For each species
+for (j in 1:19){ #For each species
   x=c()
   for (i in 1:nrow(juv_density)){ #For each ind
     x=c(x,terra::extract(rast(guy_ad_ppp_matrix[[juv_density$PAR[i],j]]),st_buffer(juv_density[i,],dist = dist_buffer),fun="sum")[[2]]) #get the parcelles of the ind, calculate a buffer the placette, intersect the placette buffer with the right density object(species j and parcelle in which placette is)
   
   
   }
-  juv_density[[paste("dens",levels(as.factor(guy_ad_2015$sp))[j])]] = x #create a new column named dens genus species
+  juv_density[[paste("dens",levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j])]] = x #create a new column named dens genus species
 } #take around 10 minutes to run
 
 save(juv_density,file="juv_density.Rdata")
@@ -595,29 +598,29 @@ juv_lidar_placette <- juv_lidar_placette[match(juv_density$Placette,juv_lidar_pl
 
 X_lidar=data.frame(row.names=juv_lidar_placette$Placette)
 
-for (j in 1:24) {
-  X_lidar[[paste("ilum",levels(as.factor(guy_ad_2015$sp))[j])]]=juv_lidar_placette$ilum_2004
+for (j in 1:19) {
+  X_lidar[[paste("ilum",levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j])]]=juv_lidar_placette$ilum_2004
 }
 
 X_density <- as.data.frame(juv_density,row.names = juv_density$Placette) |> 
   select(-Placette,-PAR,-geometry)
 
 X_SWI=data.frame(row.names=juv_placette_SWI$Placette)
-for (j in 1:24) {
-  X_SWI[[paste("SWI",levels(as.factor(guy_ad_2015$sp))[j])]]=juv_placette_SWI$SWI
+for (j in 1:19) {
+  X_SWI[[paste("SWI",levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j])]]=juv_placette_SWI$SWI
 }
 
 #Scale variables
 X_lidar <- X_lidar |> 
-  mutate(across(1:24,scale))
+  mutate(across(1:19,scale))
 X_SWI <- X_SWI |> 
-  mutate(across(1:24,scale))
+  mutate(across(1:19,scale))
 X_density <- X_density |> 
-  mutate(across(1:24,scale))
+  mutate(across(1:19,scale))
         
 #Creation of the list variable (each element account for a species and is a df of the 3 variables)
-X <- vector("list",24)
-for (j in 1:24){
+X <- vector("list",19)
+for (j in 1:19){
   X[[j]]=as.data.frame(cbind(X_lidar[,j],X_density[,j],X_SWI[,j])) |> rename(ilum=1,density=2,SWI=3)
   
 }
@@ -626,7 +629,7 @@ for (j in 1:24){
 
 XFormula <- ~ilum + I(ilum^2) + density + SWI
 
-Y = juvPA2016
+Y = juvPA2016[,c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)]
 
 # Study design :
 studyDesign <- juv %>% select("Placette","PAR") %>% distinct() %>% mutate(across(everything(), as.factor))
@@ -686,13 +689,13 @@ X_NCI=data.frame(row.names=juv_NCI_placette$Placette)
 #scale NCI
 
 
-for (j in 1:24) {
-  X_NCI[[paste("mean_ilum",levels(as.factor(guy_ad_2015$sp))[j])]]=juv_NCI_placette$NCI
+for (j in 1:19) {
+  X_NCI[[paste("mean_ilum",levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j])]]=juv_NCI_placette$NCI
 }
 X_NCI <- X_NCI |> 
-  mutate(across(1:24,scale))
-X_2<- vector("list",24) #Global variable list
-for (j in 1:24){
+  mutate(across(1:19,scale))
+X_2<- vector("list",19) #Global variable list
+for (j in 1:19){
   X_2[[j]]=as.data.frame(cbind(X_NCI[,j],X_density[,j],X_SWI[,j])) |> rename(NCI=1,density=2,SWI=3)
   
 }
@@ -742,21 +745,21 @@ TjurR2_2 <- evaluatemodel_2$TjurR2
 ## ilum_mean
 
 ```{r}
-juv_lidar_placette_mean<- juv_lidar %>% group_by(Placette) %>%mutate(ilum_mean=(ilum_2004+ilum_2009+ilum_2013+ilum_2015+ilum_2016)/5) |> select(ilum_mean) %>% slice(1) 
+juv_lidar_placette_mean<- juv_lidar %>% group_by(Placette) %>%mutate(ilum_mean=(ilum_2004+ilum_2009+ilum_2015)/3) |> select(ilum_mean) %>% slice(1) 
 
 juv_lidar_placette_mean <- juv_lidar_placette_mean[match(juv_density$Placette,juv_lidar_placette_mean$Placette),]
 
 X_lidar_mean=data.frame(row.names=juv_lidar_placette_mean$Placette)
 
-for (j in 1:24) {
-  X_lidar_mean[[paste("ilum",levels(as.factor(guy_ad_2015$sp))[j])]]=juv_lidar_placette_mean$ilum_mean
+for (j in 1:19) {
+  X_lidar_mean[[paste("ilum",levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j])]]=juv_lidar_placette_mean$ilum_mean
 }
 #scale lidar mean
 X_lidar_mean <- X_lidar_mean |> 
-  mutate(across(1:24,scale))
+  mutate(across(1:19,scale))
 
-X_mean <- vector("list",24)
-for (j in 1:24){
+X_mean <- vector("list",19)
+for (j in 1:19){
   X_mean[[j]]=as.data.frame(cbind(X_lidar_mean[,j],X_density[,j],X_SWI[,j])) |> rename(ilum=1,density=2,SWI=3)
   
 }
@@ -802,23 +805,23 @@ TjurR2_mean <- evaluatemodel_mean$TjurR2
 ## NCI_mean
 
 ```{r}
-juv_NCI_placette_mean<- juv_NCI %>% group_by(Placette) %>% mutate(NCI_mean=(NCI92+NCI93+NCI95+NCI02+NCI05+NCI08+NCI13+NCI16)/8)%>%select(NCI_mean) |>  slice(1) |> rename(NCI=2) #use mean NCI
+juv_NCI_placette_mean<- juv_NCI %>% group_by(Placette) %>% mutate(NCI_mean=(NCI95+NCI02+NCI05+NCI08+NCI13+NCI16)/8)%>%select(NCI_mean) |>  slice(1) |> rename(NCI=2) #use mean NCI
 
 juv_NCI_placette_mean <- juv_NCI_placette_mean[match(juv_density$Placette,juv_NCI_placette_mean$Placette),]
 
 X_NCI_mean=data.frame(row.names=juv_NCI_placette_mean$Placette)
 
-for (j in 1:24) {
-  X_NCI_mean[[paste("mean_ilum",levels(as.factor(guy_ad_2015$sp))[j])]]=juv_NCI_placette_mean$NCI
+for (j in 1:19) {
+  X_NCI_mean[[paste("mean_ilum",levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j])]]=juv_NCI_placette_mean$NCI
 }
 #Scale NCI
 X_NCI_mean <- X_NCI_mean |> 
-  mutate(across(1:24,scale))
+  mutate(across(1:19,scale))
 
 
 
-X_2_mean<- vector("list",24) #Global variable list
-for (j in 1:24){
+X_2_mean<- vector("list",19) #Global variable list
+for (j in 1:19){
   X_2_mean[[j]]=as.data.frame(cbind(X_NCI_mean[,j],X_density[,j],X_SWI[,j])) |> rename(NCI=1,density=2,SWI=3)
   
 }
@@ -856,48 +859,247 @@ rhat_high_2_mean <- rhat_2_mean |>
 beta_CI_2_mean <- as.data.frame(HPDinterval(mcoda_2_mean$Beta[[1]],prob=0.90)) #Only on the first chain, don't know how to merge the 3 chains, maybe a mean of intervals
 y_predict_2_mean <- computePredictedValues(mod_HMSC_2_mean)
 evaluatemodel_2_mean <- evaluateModelFit(mod_HMSC_2_mean,y_predict_2_mean)
+
 AUC_2_mean <- evaluatemodel_2_mean$AUC
 RMSE_2_mean <- evaluatemodel_2_mean$RMSE
 TjurR2_2_mean <- evaluatemodel_2_mean$TjurR2
+```
+
+## ilum and NCI delta
+
+```{r}
+juv_NCI_placette_delta<- juv_NCI %>% group_by(Placette) %>% mutate(NCI_delta=NCI16-NCI95)%>%select(NCI_delta) |>  slice(1) |> rename(NCI=2) #use mean NCI
+
+juv_NCI_placette_delta <- juv_NCI_placette_delta[match(juv_density$Placette,juv_NCI_placette_delta$Placette),]
+
+X_NCI_delta=data.frame(row.names=juv_NCI_placette_delta$Placette)
+
+for (j in 1:19) {
+  X_NCI_delta[[paste("mean_ilum",levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j])]]=juv_NCI_placette_delta$NCI
+}
+#Scale NCI
+X_NCI_delta <- X_NCI_delta |> 
+  mutate(across(1:19,scale))
+
+
+
+X_2_delta<- vector("list",19) #Global variable list
+for (j in 1:19){
+  X_2_delta[[j]]=as.data.frame(cbind(X_NCI_mean[,j],X_NCI_delta[,j],X_density[,j],X_SWI[,j])) |> rename(NCI=1,NCI_delta=2,density=3,SWI=4)
+  
+}
+
+
+juv_lidar_placette_delta<- juv_lidar %>% group_by(Placette) %>%mutate(ilum_delta=ilum_2016-ilum_2004) |> select(ilum_delta) %>% slice(1) 
+
+juv_lidar_placette_delta <- juv_lidar_placette_delta[match(juv_density$Placette,juv_lidar_placette_delta$Placette),]
+
+X_lidar_delta=data.frame(row.names=juv_lidar_placette_delta$Placette)
+
+for (j in 1:19) {
+  X_lidar_delta[[paste("ilum",levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][j])]]=juv_lidar_placette_delta$ilum_delta
+}
+#scale lidar mean
+X_lidar_delta <- X_lidar_delta |> 
+  mutate(across(1:19,scale))
+
+X_tot <- vector("list",19)
+for (j in 1:19){
+  X_tot[[j]]=as.data.frame(cbind(X_lidar_mean[,j],X_lidar_delta[,j], X_density[,j],X_SWI[,j])) |> rename(ilum=1,ilum_delta=2,density=3,SWI=4)
+  
+}
+
+
+
+
+XFormula_tot <- ~ilum + I(ilum^2)+ ilum_delta + density * SWI
+
+simul_tot <- Hmsc(Y=Y, XData = X_tot,
+                  XFormula = XFormula_tot,
+                  studyDesign = studyDesign,
+                  ranLevels  = ranlevels,
+                  distr = "probit")
+
+```
+
+## Model selection
+
+```{r}
+mod_HMSC_tot <- sampleMcmc(simul_tot,
+                            samples = 2000,
+                            thin = 10,
+                            transient = 1000,
+                            nChains = 3, 
+                            nParallel = 4)
+```
+
+```{r}
+y_predict_tot <- computePredictedValues(mod_HMSC_tot)
+evaluatemodel_tot <- evaluateModelFit(mod_HMSC_tot,y_predict_tot)
+AUC_tot <- evaluatemodel_tot$AUC
+RMSE_tot <- evaluatemodel_tot$RMSE
+TjurR2_tot <- evaluatemodel_tot$TjurR2
+```
+
+```{r}
+postBeta_tot = getPostEstimate(mod_HMSC_tot, parName = "Beta")
+covnames_tot <- mod_HMSC_tot$covNames #store true covnames just in case
+mod_HMSC_tot$covNames <- c("Intercept","Ilum","Ilum²",paste("\u0394","Ilum"),"Density","TWI","Density:TWI")
+par(mar=c(6,11,2.5,0))
+plotBeta(mod_HMSC_tot,
+         post = postBeta_tot, 
+         plotTree = F,
+         SpeciesOrder = "Vector",
+         SpVector = which(TjurR2_tot>0.05),
+         covOrder = "Vector",
+         covVector = c(2,3,4,5,6,7),
+         spNamesNumbers = c(T,F),
+         covNamesNumbers = c(T,F),
+         param = "Sign",
+         colors=colorRampPalette(c("#9AC0CD","white","#EE9572")),cex = c(0.9,0.8,1))
+```
+
+```{r}
+plotBeta(mod_HMSC_tot,
+         post = postBeta_tot, 
+         plotTree = F,,
+         spNamesNumbers = c(T,F),
+         covNamesNumbers = c(T,F),
+         param = "Sign",
+         colors=colorRampPalette(c("#9AC0CD","white","#EE9572")),cex = c(0.9,0.8,1))
+```
+
+```{r}
+VP_tot = computeVariancePartitioning(mod_HMSC_tot,group=c(1,1,1,2,3,4,5),groupnames = c("Ilum",paste("\u0394","Ilum"),"Density","SWI","Density:SWI"))
+
+
+par(mar = c(8, 4, 6, 2))
+
+plotVariancePartitioning(
+  mod_HMSC_tot,
+  VP = VP_tot,
+  names.arg = rep("", ncol(VP_tot$vals)),
+  args.legend = list(x = "top", inset = c(0, -0.22), xpd = TRUE, horiz = TRUE, bty = "n", cex = 0.8)
+)
+x_pos <- seq(0.7, by = 1.2, length.out = ncol(VP_tot$vals))
+text(
+  x = x_pos,
+  y = -0.03,
+  labels = colnames(VP_tot$vals),
+  srt = 45,
+  adj = 1,
+  xpd = TRUE,
+  font = 3,
+ 
+   cex = 0.8
+)
+```
+
+```{r}
+df_vp <- as.data.frame(as.table(VP_tot$vals[,levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][which(TjurR2_tot>0.1)]]))
+colnames(df_vp) <- c("Variable", "Species", "Variance")
+df_vp  <- df_vp |>
+  mutate(Variable = ifelse(Variable=="Random: PAR","Random: Plot",ifelse(Variable=="Random: Placette","Random: Subplot",as.character(Variable)))) |> 
+mutate(Variable=factor(Variable,levels=c("Random: Plot","Random: Subplot","Density:SWI","Density","SWI",paste("\u0394","Ilum"),"Ilum"))) 
+ggplot(df_vp, aes(x = Species, y = Variance, fill = Variable)) +
+  geom_col() +
+  labs(x = NULL, y = "Variance proportion", fill = NULL) +
+  theme_classic() +
+  theme(
+    legend.position = "right",
+    axis.text.x = element_text(angle = 90, hjust = 1,vjust=1, face = "italic",size=9)
+  )+
+  scale_fill_manual(values =c("#D7D5C5","#DDDDDD", "#97E9D5FF", "#A2CF49FF", "#608F3DFF", "#F4DE3AFF", "#FCB11CFF")) +
+  annotate("text",x=levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][which(TjurR2_tot>0.1)],y=1,label=paste(round(TjurR2_tot[which(TjurR2_tot>0.1)]*100,digits=1),"%"),vjust=-0.5)
+
+
+#c("#D7D5C5","#DDDDDD","#F4DE3A","#FFCA08","#F0A22E","#FF800E","#E64823"))
+```
+
+```{r}
+df_vp <- as.data.frame(as.table(VP_tot$vals[,levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][which(TjurR2_tot>0.05)]]))
+colnames(df_vp) <- c("Variable", "Species", "Variance")
+df_vp  <- df_vp |>
+  mutate(Variable = ifelse(Variable=="Random: PAR","Random: Plot",ifelse(Variable=="Random: Placette","Random: Subplot",ifelse(Variable =="SWI","TWI",ifelse(Variable=="Density:SWI","Density:TWI",as.character(Variable)))))) |> 
+  mutate(Variable=factor(Variable,levels=c("Random: Plot","Random: Subplot","Density:TWI","Density","TWI",paste("\u0394","Ilum"),"Ilum"))) 
+ggplot(df_vp, aes(x = Species, y = Variance, fill = Variable)) +
+  geom_col() +
+  labs(x = NULL, y = "Variance proportion", fill = NULL) +
+  theme_classic() +
+  theme(legend.text = element_text(size=12),
+    legend.position = "right",
+    axis.text.x = element_text(angle = 90, hjust = 1,vjust=1, face = "italic",size=9)
+  )+
+  scale_fill_manual(values =c("#D7D5C5","#DDDDDD", "#97E9D5FF", "#A2CF49FF", "#608F3DFF", "#F4DE3AFF", "#FCB11CFF")) +
+  annotate("text",x=levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][which(TjurR2_tot>0.05)],y=1,label=paste(round(TjurR2_tot[which(TjurR2_tot>0.05)]*100,digits=1),"%",sep=""),vjust=-0.5,cex=3.5)
+```
+
+```{r}
+corr_df=data.frame(X_lidar_mean[,1],X_lidar_delta[,1],X_SWI[,1],X_density[,1],X_density[,2],X_density[,3],X_density[,4],X_density[,5],X_density[,6],X_density[,7],X_density[,8],X_density[,9],X_density[,10],X_density[,11],X_density[,12],X_density[,13],X_density[,14],X_density[,15],X_density[,16],X_density[,17],X_density[,18],X_density[,19])
+corr=cor(corr_df)
+corrplot(corr)
 ```
 
 ## Plot
 
 ```{r}
 postBeta = getPostEstimate(mod_HMSC, parName = "Beta")
+covnames <- mod_HMSC$covNames #store true covnames just in case
+mod_HMSC$covNames <- c("Intercept","Ilum","Ilum²","Density","SWI") #Renaming HMSC covnames
 par(mar=c(5,11,2.5,0))
 plotBeta(mod_HMSC,
          post = postBeta, 
          plotTree = F,
-         spNamesNumbers = c(T,F),colors=colorRampPalette(c("#9AC0CD","white","#EE9572")))
+         spNamesNumbers = c(T,F),
+         covNamesNumbers = c(T,F),
+         param = "Sign",
+         colors=colorRampPalette(c("#9AC0CD","white","#EE9572")),cex = c(0.9,0.8,1))
 ```
 
 ```{r}
 postBeta_mean = getPostEstimate(mod_HMSC_mean, parName = "Beta")
+covnames_mean <- mod_HMSC_mean$covNames #store true covnames just in case
+mod_HMSC_mean$covNames <- c("Intercept","Ilum","Ilum²","Density","SWI")
 par(mar=c(5,11,2.5,0))
 plotBeta(mod_HMSC_mean,
          post = postBeta_mean, 
          plotTree = F,
-         spNamesNumbers = c(T,F),colors=colorRampPalette(c("#9AC0CD","white","#EE9572")))
+         spNamesNumbers = c(T,F),
+         covNamesNumbers = c(T,F),
+         param = "Sign",
+         colors=colorRampPalette(c("#9AC0CD","white","#EE9572")),cex = c(0.9,0.8,1))
 ```
 
 ```{r}
 postBeta_2 = getPostEstimate(mod_HMSC_2, parName = "Beta")
+covnames_2 <- mod_HMSC_2$covNames #store true covnames just in case
+mod_HMSC_2$covNames <- c("Intercept","NCI","NCI²","Density","SWI")
 par(mar=c(5,11,2.5,0))
 plotBeta(mod_HMSC_2,
          post = postBeta_2, 
          plotTree = F,
-         spNamesNumbers = c(T,F),colors=colorRampPalette(c("#9AC0CD","white","#EE9572")))
+         spNamesNumbers = c(T,F),
+         covNamesNumbers = c(T,F),
+         param = "Sign",
+         colors=colorRampPalette(c("#9AC0CD","white","#EE9572")),cex = c(0.9,0.8,1))
 ```
 
 ```{r}
 postBeta_2_mean = getPostEstimate(mod_HMSC_2_mean, parName = "Beta")
+covnames_2_mean <- mod_HMSC_2_mean$covNames #store true covnames just in case
+mod_HMSC_2_mean$covNames <- c("Intercept","NCI","NCI²","Density","SWI")
 par(mar=c(5,11,2.5,0))
 plotBeta(mod_HMSC_2_mean,
          post = postBeta_2_mean, 
          plotTree = F,
-         spNamesNumbers = c(T,F),colors=colorRampPalette(c("#9AC0CD","white","#EE9572")))
+         spNamesNumbers = c(T,F),
+         covNamesNumbers = c(T,F),
+         param = "Sign",
+         colors=colorRampPalette(c("#9AC0CD","white","#EE9572")),cex = c(0.9,0.8,1),newplot = FALSE)
+
 ```
+
+Final plotbetaplot using mean ilum and mean NCI to compare them
 
 Variance partitioning
 
