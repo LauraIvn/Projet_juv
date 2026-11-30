@@ -20,10 +20,10 @@ library(units)
 library(Hmsc)
 library(survival)
 library(survminer)
-library(spatstat)
 library(gridExtra)
-library(paletteer)
 library(corrplot)
+library(spatstat)
+library(paletteer)
 ```
 
 ## Tidying
@@ -890,7 +890,7 @@ for (j in 1:19){
 }
 
 
-juv_lidar_placette_delta<- juv_lidar %>% group_by(Placette) %>%mutate(ilum_delta=ilum_2016-ilum_2004) |> select(ilum_delta) %>% slice(1) 
+juv_lidar_placette_delta <- juv_lidar %>% group_by(Placette) %>%mutate(ilum_delta=ilum_2016-ilum_2004) |> select(ilum_delta) %>% slice(1) 
 
 juv_lidar_placette_delta <- juv_lidar_placette_delta[match(juv_density$Placette,juv_lidar_placette_delta$Placette),]
 
@@ -1185,7 +1185,7 @@ juvsurvie <- juvP %>% filter(P92==0) %>% #removing trees present at the beginnin
   #adding side variables
   left_join(juv_lidar %>% select(ID, ilum_2004), by = "ID") %>%
   left_join(juv_placette_SWI %>% select(Placette, SWI), by="Placette") %>%
-  
+
   #creating "time" variable for cox
   mutate(Census_gap = date_mort - Previous_CensusYear) %>%
   # random decimal for age at death; could also take the middle of the interval
@@ -1195,9 +1195,15 @@ juvsurvie <- juvP %>% filter(P92==0) %>% #removing trees present at the beginnin
          duree = fin - date_recrutement,
          Time=ifelse(Mort==1, age_mort, duree))
 
-juv_lidar_placette_mean<- juv_lidar %>% group_by(Placette) %>%mutate(ilum_mean=(ilum_2004+ilum_2009+ilum_2015)/3) |> select(ilum_mean) %>% slice(1)
+# adding ilum mean
+juv_lidar_placette_mean <- juv_lidar %>% group_by(Placette) %>%mutate(ilum_mean=(ilum_2004+ilum_2009+ilum_2015)/3) %>% select(ilum_mean) %>% slice(1)
 
 juvsurvie <- left_join(juvsurvie, juv_lidar_placette_mean, by="Placette")
+
+# adding ilum delta
+juv_lidar_placette_delta <- juv_lidar %>% group_by(Placette) %>%mutate(ilum_delta=ilum_2016-ilum_2004) |> select(ilum_delta) %>% slice(1) 
+
+juvsurvie <- left_join(juvsurvie, juv_lidar_placette_delta, by="Placette")
 ```
 
 ### Global models
@@ -1213,15 +1219,14 @@ cox.zph(cox1)
 
 ```
 
-#### mean_ilum
+#### ilum_mean
 
 ```{r}
-
 cox2 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + cluster(Placette), data=juvsurvie)
 summary(cox2)
 ```
 
-#### mean_ilum+mean_ilum²
+#### ilum_mean+ilum_mean²
 
 ```{r}
 cox3 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + sp:I(ilum_mean^2) + cluster(Placette), data=juvsurvie)
@@ -1233,31 +1238,80 @@ cox3b <- coxph(Surv(Time, Mort) ~ sp * (SWI + ilum_mean + I(ilum_mean^2)) + clus
 ggsurvplot(survfit(cox3b), ggtheme=theme_minimal(), data=juvsurvie[juvsurvie$sp=="Jacaranda copaia",])
 ```
 
+#### ilum_delta
+
 ```{r}
+cox4 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_delta + cluster(Placette), data=juvsurvie)
+summary(cox4)
+```
+
+### Model selection
+
+```{r}
+#removing cluster effect for AIC comparison
 cox1b <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_2004, data=juvsurvie)
 cox2b <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean, data=juvsurvie)
 cox3b <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + sp:I(ilum_mean^2), data=juvsurvie)
+cox4b <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_delta, data=juvsurvie)
 
-AIC(cox1b, cox2b, cox3b)
-AIC(cox1b, cox3b)
-AIC(cox2b, cox3b)
 
+AIC(cox1b, cox2b, cox3b, cox4b)
 ```
 
-Model diagnostic
+### Model diagnostic
 
 ```{r}
 # résidus indépendants du temps
-testph <- cox.zph(cox)
-test_ph
+cox.zph(cox2)
 
-ggcoxzph(testph)
+ggcoxzph(cox.zph(cox2))
 
-# Testing influential observations
-ggcoxdiagnostics(cox, type = "dfbeta" , linear.predictions = F, ggtheme=theme_bw())
+# Testing influential observations?
+ggcoxdiagnostics(cox2, type = "dfbeta" , linear.predictions = F, ggtheme=theme_bw())
+```
 
-# Testing non linearity for continuous variables
+### Plotting
 
+```{r}
+cox2c <- coxph(Surv(Time, Mort) ~ sp * (SWI + ilum_mean) + cluster(Placette),
+               data = juvsurvie)
+
+# Eperua falcata
+
+sp_cible <- "Qualea rosea"
+temps_max <- max(juvsurvie$Time[juvsurvie$sp == sp_cible])
+
+q <- quantile(juvsurvie$ilum_mean, c(0.1, 0.5, 0.9, 0.95))
+
+nd <- data.frame(sp = sp_cible,
+                 SWI = mean(juvsurvie$SWI[juvsurvie$sp == sp_cible]),
+                 ilum_mean = q)
+
+sf <- survfit(cox2c, newdata = nd)
+
+ggsurvplot(sf, data = nd,
+           conf.int = FALSE,
+           legend.labs = paste0("Light ", names(q), " (", round(q, 3), ")"),
+           legend.title = "Canopy openness",
+           xlab = "Age (years after recruitment)",
+           ylab = "Survival probability",
+           xlim = c(0, temps_max),
+           ggtheme = theme_minimal())
+
+
+# effet quadratique
+cox3c <- coxph(Surv(Time, Mort) ~ sp * (SWI + ilum_mean + I(ilum_mean^2)) + cluster(Placette), data = juvsurvie)
+
+sfcarre <- survfit(cox3c, newdata = nd)  
+
+ggsurvplot(sfcarre, data = nd,
+           conf.int = FALSE,
+           legend.labs = paste0("Light ", names(q), " (", round(q, 3), ")"),
+           legend.title = "Canopy openness",
+           xlab = "Age (years after recruitment)",
+           ylab = "Survival probability",
+           xlim = c(0, temps_max),
+           ggtheme = theme_minimal())
 ```
 
 ### Species models
