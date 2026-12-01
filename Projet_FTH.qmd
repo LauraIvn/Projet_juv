@@ -1138,59 +1138,36 @@ Mean ilum and mean NCI
 ### Data preparation:
 
 ```{r}
-juvsurvie <- juvP %>% filter(P92==0) %>% #removing trees present at the beginning
+juvsurvie <- juvP %>% filter(P92==0 & P93==0 & P95==0) %>%
+  #removing trees present at the beginning : keep only recruits starting from 2002
   mutate(Mort = ifelse(P16==1, 0, 1), #if trees are present at the end they didnt die
          
-             date_mort = case_when(
-              P93 == 1 & P95 == 0 ~ 1995,
-              P95 == 1 & P02 == 0 ~ 2002,
-              P02 == 1 & P05 == 0 ~ 2005,
-              P05 == 1 & P08 == 0 ~ 2008,
-              P08 == 1 & P13 == 0 ~ 2013,
-              P13 == 1 & P16 == 0 ~ 2016), 
+         date_mort = case_when(
+           P02 == 1 & P05 == 0 ~ 2005,
+           P05 == 1 & P08 == 0 ~ 2008,
+           P08 == 1 & P13 == 0 ~ 2013,
+           P13 == 1 & P16 == 0 ~ 2016), 
          
-            date_recrutement = case_when(
-              P92 == 0 & P93 == 1 ~ 1993,
-              P93 == 0 & P95 == 1 ~ 1995,
-              P95 == 0 & P02 == 1 ~ 2002,
-              P02 == 0 & P05 == 1 ~ 2005,
-              P05 == 0 & P08 == 1 ~ 2008,
-              P08 == 0 & P13 == 1 ~ 2013,
-              P13 == 0 & P16 == 1 ~ 2016),
-            #recruits listed as dead will not have a “previouscensusyear” in the table, so no “time” -> OK
-            
-            Previous_CensusYear = case_when(
-              date_mort == 1995 ~ 1993,
-              date_mort == 2002 ~ 1995,
-              date_mort == 2005 ~ 2002,
-              date_mort == 2008 ~ 2005,
-              date_mort == 2013 ~ 2008,
-              date_mort == 2016 ~ 2013),
-         
-         #adding the diameter at death age:
-         diametre_mort = case_when(
-           Previous_CensusYear == 1992 ~ D92,
-           Previous_CensusYear == 1995 ~ D95,
-           Previous_CensusYear == 2002 ~ as.numeric(D02),
-           Previous_CensusYear == 2005 ~ D05,
-           Previous_CensusYear == 2008 ~ D08,
-           Previous_CensusYear == 2013 ~ D13)) %>%
+         date_recrutement = case_when(
+           P02 == 1 ~ 2002,
+           P02 == 0 & P05 == 1 ~ 2005,
+           P05 == 0 & P08 == 1 ~ 2008,
+           P08 == 0 & P13 == 1 ~ 2013,
+           P13 == 0 & P16 == 1 ~ 2016)) %>%
+  
   
   #removing recruits in 2016 (not sure if necessary)
   filter(!date_recrutement==2016) %>%
   
-  #removing species with less than 30 dead recruits
-  group_by(sp) %>% filter(sum(Mort == 1, na.rm = TRUE) >= 30) %>% ungroup() %>%
+  #removing species with less than 10 dead recruits
+  group_by(sp) %>% filter(sum(Mort == 1, na.rm = TRUE) >= 10) %>% ungroup() %>%
   
   #adding side variables
   left_join(juv_lidar %>% select(ID, ilum_2004), by = "ID") %>%
   left_join(juv_placette_SWI %>% select(Placette, SWI), by="Placette") %>%
-
+  
   #creating "time" variable for cox
-  mutate(Census_gap = date_mort - Previous_CensusYear) %>%
-  # random decimal for age at death; could also take the middle of the interval
-  mutate(random = ifelse(!is.na(Census_gap), round(runif(n(), 0.1, Census_gap), 1), NA)) %>%
-  mutate(age_mort = Previous_CensusYear - date_recrutement + random,
+  mutate(age_mort = date_mort - date_recrutement,
          fin=2016,
          duree = fin - date_recrutement,
          Time=ifelse(Mort==1, age_mort, duree))
@@ -1215,8 +1192,7 @@ cox1 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_2004 + cluster(Placette),
 summary(cox1)
 
 cox.zph(cox1)
-
-
+ggcoxzph(cox.zph(cox1))
 ```
 
 #### ilum_mean
@@ -1224,6 +1200,8 @@ cox.zph(cox1)
 ```{r}
 cox2 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + cluster(Placette), data=juvsurvie)
 summary(cox2)
+
+cox.zph(cox2)
 ```
 
 #### ilum_mean+ilum_mean²
@@ -1233,9 +1211,6 @@ cox3 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + sp:I(ilum_mean^2) 
 summary(cox3)
 
 cox3b <- coxph(Surv(Time, Mort) ~ sp * (SWI + ilum_mean + I(ilum_mean^2)) + cluster(Placette), data = juvsurvie)
-
-# Kaplan Meier curve
-ggsurvplot(survfit(cox3b), ggtheme=theme_minimal(), data=juvsurvie[juvsurvie$sp=="Jacaranda copaia",])
 ```
 
 #### ilum_delta
@@ -1258,6 +1233,21 @@ cox4b <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_delta, data=juvsurvie)
 AIC(cox1b, cox2b, cox3b, cox4b)
 ```
 
+```{r}
+cox22s <- coxph(Surv(Time, Mort) ~ strata(sp) + sp:SWI + sp:ilum_mean + cluster(Placette), data = juvsurvie)
+
+cbind(sp = coef(cox22)[grep("ilum_mean", names(coef(cox22)))],
+      strata = coef(cox22s)[grep("ilum_mean", names(coef(cox22s)))])
+```
+
+```{r}
+summary(cox22)$coefficients[grep("ilum_mean", rownames(summary(cox22)$coefficients)), c("coef", "robust se", "Pr(>|z|)")]
+
+juvsurvie %>% group_by(sp) %>%
+  summarise(n = n(), morts = sum(Mort == 1),
+            ilum_min = min(ilum_mean), ilum_max = max(ilum_mean))
+```
+
 ### Model diagnostic
 
 ```{r}
@@ -1276,7 +1266,6 @@ ggcoxdiagnostics(cox2, type = "dfbeta" , linear.predictions = F, ggtheme=theme_b
 cox2c <- coxph(Surv(Time, Mort) ~ sp * (SWI + ilum_mean) + cluster(Placette),
                data = juvsurvie)
 
-# Eperua falcata
 
 sp_cible <- "Qualea rosea"
 temps_max <- max(juvsurvie$Time[juvsurvie$sp == sp_cible])
@@ -1290,9 +1279,11 @@ nd <- data.frame(sp = sp_cible,
 sf <- survfit(cox2c, newdata = nd)
 
 ggsurvplot(sf, data = nd,
-           conf.int = FALSE,
-           legend.labs = paste0("Light ", names(q), " (", round(q, 3), ")"),
+           conf.int = T,
+           conf.int.alpha = 0.15,
+           legend.labs = paste0(round(q, 3)*100, "%"),
            legend.title = "Canopy openness",
+           title=sp_cible,
            xlab = "Age (years after recruitment)",
            ylab = "Survival probability",
            xlim = c(0, temps_max),
@@ -1306,26 +1297,11 @@ sfcarre <- survfit(cox3c, newdata = nd)
 
 ggsurvplot(sfcarre, data = nd,
            conf.int = FALSE,
-           legend.labs = paste0("Light ", names(q), " (", round(q, 3), ")"),
+           legend.labs = paste0(names(q), " (", round(q, 3), ")"),
            legend.title = "Canopy openness",
+           title="Qualea rosea",
            xlab = "Age (years after recruitment)",
            ylab = "Survival probability",
            xlim = c(0, temps_max),
            ggtheme = theme_minimal())
-```
-
-### Species models
-
-```{r}
-coxef <- coxph(Surv(Time, Mort) ~ SWI + ilum_mean + I(ilum_mean^2) + cluster(Placette), data=juvsurvie[juvsurvie$sp=="Eperua falcata",])
-summary(coxef)
-
-coxqr <- coxph(Surv(Time, Mort) ~ SWI + ilum_mean + I(ilum_mean^2) + cluster(Placette), data=juvsurvie[juvsurvie$sp=="Qualea rosea",])
-summary(coxqr)
-
-coxs1 <- coxph(Surv(Time, Mort) ~ SWI + ilum_mean + I(ilum_mean^2) + cluster(Placette), data=juvsurvie[juvsurvie$sp=="Symphonia sp.1",])
-summary(coxs1)
-
-coxdg <- coxph(Surv(Time, Mort) ~ SWI + ilum_mean + I(ilum_mean^2) + cluster(Placette), data=juvsurvie[juvsurvie$sp=="Dicorynia guianensis",])
-summary(coxdg)
 ```
