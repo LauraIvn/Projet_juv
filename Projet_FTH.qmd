@@ -78,14 +78,6 @@ juv <- left_join(juv, guy_max, by="sp") |>
   mutate(H13=as.numeric(H13))
 ```
 
-## Annual Growth Rate
-
-```{r}
-juvAGR <- juv |> 
-  mutate(AGRD93_92 = D93-D92,AGRD95_93 = (D95-D93)/2, AGRD02_95 = (D02-D95)/7,AGRD05_02 = (D05-D02)/3,AGRD08_05 = (D08-D05)/3,AGRD13_08 = (D13-D08)/5,AGRD16_13 = (D16-D13)/3) |> 
-  mutate(AGRH08_05 = (H08-H05)/3,AGRH13_08 = (H13-H08)/5,AGRH16_13 = (H16-H13)/3) 
-```
-
 ## Species Distribution
 
 ### Presence/Absence
@@ -1160,7 +1152,7 @@ juvsurvie <- juvP %>% filter(P92==0 & P93==0 & P95==0) %>%
   filter(!date_recrutement==2016) %>%
   
   #removing species with less than 10 dead recruits
-  group_by(sp) %>% filter(sum(Mort == 1, na.rm = TRUE) >= 10) %>% ungroup() %>%
+  group_by(sp) %>% filter(sum(Mort == 1, na.rm = TRUE) >= 5) %>% ungroup() %>%
   
   #adding side variables
   left_join(juv_lidar %>% select(ID, ilum_2004), by = "ID") %>%
@@ -1201,7 +1193,25 @@ ggcoxzph(cox.zph(cox1))
 cox2 <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_mean + cluster(Placette), data=juvsurvie)
 summary(cox2)
 
-cox.zph(cox2)
+juvsurvie$ilum_pct <- juvsurvie$ilum_mean*100
+
+cox2p <- coxph(Surv(Time, Mort) ~ sp + sp:SWI + sp:ilum_pct + cluster(Placette), data=juvsurvie)
+
+logLik(cox2); logLik(cox2p)
+
+summary(cox2p)
+
+tab <- summary(cox2p)$coefficients
+lum <- tab[grep("ilum_pct", rownames(tab)), ]
+
+res <- data.frame(
+  HR = exp(lum[, "coef"]),
+  lo = exp(lum[, "coef"] - 1.96 * lum[, "robust se"]),
+  hi = exp(lum[, "coef"] + 1.96 * lum[, "robust se"]),
+  p  = lum[, "Pr(>|z|)"])
+round(res, 3)
+
+
 ```
 
 #### ilum_mean+ilum_mean²
@@ -1267,7 +1277,7 @@ cox2c <- coxph(Surv(Time, Mort) ~ sp * (SWI + ilum_mean) + cluster(Placette),
                data = juvsurvie)
 
 
-sp_cible <- "Qualea rosea"
+sp_cible <- "Moronobea coccinea"
 temps_max <- max(juvsurvie$Time[juvsurvie$sp == sp_cible])
 
 q <- quantile(juvsurvie$ilum_mean, c(0.1, 0.5, 0.9, 0.95))
@@ -1282,9 +1292,9 @@ ggsurvplot(sf, data = nd,
            conf.int = T,
            conf.int.alpha = 0.15,
            legend.labs = paste0(round(q, 3)*100, "%"),
-           legend.title = "Canopy openness",
+           legend.title = "Ilum",
            title=sp_cible,
-           xlab = "Age (years after recruitment)",
+           xlab = "Years after recruitment",
            ylab = "Survival probability",
            xlim = c(0, temps_max),
            ggtheme = theme_minimal())
