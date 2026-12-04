@@ -39,7 +39,7 @@ author:
       - name: Third Affiliation
 # Abstract and Keywords
 abstract: |
-  The main objective was to know how light availability influences the distribution and survival of saplings belonging to 25 non-pioneer canopy tree species in a tropical rainforest in French Guiana. The study (à compléter)
+  Light availability is a key factor influencing forest regeneration in tropical rainforests. This study investigated how light availability affects the distribution and survival of saplings from 21 canopy tree species with differing light requirements in the Paracou experimental forestry site in French Guiana. Saplings were defined as trees with a minimum height of 1.30 m and up to 10 cm DBH, while environmental variables were derived from LiDAR campaigns. Our results showed that canopy openness had negative or no significant effect on occurrence for shade-tolerant species, and positive or no significant effect on light-demanding species at sapling stage, which corroborates previous studies. Overall, light availability had a relatively weak influence on sapling distribution compared to other variables, although with considerable variability between species. R. speciosum and E. grandiflora show higher survival probabilities under greater canopy openness. These results suggest that light availability plays a species-dependent role in sapling dynamics, with potentially contrasting effects on distribution and survival. 
 keywords: [template, demo]
 # Bibliography
 reference-section-title: References
@@ -253,15 +253,18 @@ We also tested the addition of a quadratic effect on Ilum to identify potential 
 An interaction effect between density and TWI was also added. 
 
 We selected the best model by looking at 3 diagnostics statistics, the RMSE (Root Mean Squared Error), the AUC (Area Under the Curve) and the Tjur R² which measures efficiently the proportion of explained variance in presence-absence models (Tjur, 2009).
-The best model is the one presented thereafter, Ilum corresponding to the mean Ilum.
 
-Presence or absence of each species in each subplot was recorded in a Y matrix, with i subplots and j species.
-For each species, each variable is stored in a covariate matrix $X_{k,j}$for each species.
-Each observation $y_{i,j}$ follows a Bernoulli law according to the following equations: $$y_{i,j} \sim \text{Bernoulli}(P(y_{i,j}=1))$$
-
-With βj,1…5 and Treatmentj,k, k = {1,2,3,4}, parameters taking flat uninformative priors.
-Treatmentj,k is a qualitative variable of  four levels, each one corresponding to a logging treatment or control for k = 1.
-Φ is the cumulative distribution function of the standard normal distribution, thus, according to Eqn 1, the probit of the probability that species j is present in subplot i is:
+Presence or absence of each species in each subplot was recorded in a Y matrix, with i subplots and j species.Each observation $y_{i,j}$ follows a Bernoulli law according to the following equations: $$y_{i,j} \sim \text{Bernoulli}(\Phi(p_{i,j}))$$ With $p_{i,j}$ the probability of species *j* occurring in subplot *i* and $\Phi$ the cumulative distribution function of the standard normal distribution.
+Thus, according to Eqn 1: $$
+\begin{flalign*}
+&\operatorname{probit}(p_{i,j}=1) = \beta_{j,0}+\beta_{j,1}\mathrm{Ilum}_{i}
++\beta_{j,2}\mathrm{Ilum}_{i}^{2} \\
+& +\beta_{j,3}\mathrm{TWI}_{i}+\beta_{j,4}\mathrm{Density}_{i,j}
++\beta_{j,5}\mathrm{Density}_{i,j}:\mathrm{TWI}_{i} \\
+& +\mathrm{Treatment}_{j,k}
+\end{flalign*}
+$$ 
+With $\beta_{j,1...5}$ and $Treatment_{j,k}, k={1,2,3,4}$ parameters of the model. Treatment is a qualitative variable of four levels, each one corresponding to a logging treatment or control for k = 1. All parameters take as flat uninformative priors a normal law centered in zero with a variance given by an inverse Whishart prior (Tikhonov et al., 2020), for fixed effects. Random effects are included at the level of the plot and the subplot and take as prior a gamma distribution.
 
 The posterior distribution of each parameter will indicate to us how environmental variables influence occurrence probability of a species.
 If the 90% credibility interval of a parameter contains zero we can not assess a significant effect of the corresponding variable but sometimes tendencies.
