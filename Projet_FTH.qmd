@@ -6,7 +6,8 @@ editor: visual
 
 ## Quarto
 
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+Quarto enables you to weave together content and executable code into a finished document.
+To learn more about Quarto see <https://quarto.org>.
 
 ## Libraries
 
@@ -485,7 +486,6 @@ dbh_ad_df <- read.csv("donnees/BD/final_reproductive_DBH.csv",header=TRUE,sep=",
   select(sp, dbh_ad ) |> 
   mutate(sp= word(sp, 1,2,sep=fixed(" "))) |> # select the two first words to delete subsp ...
   summarise(dbh_ad=mean(dbh_ad),.by=sp) # Utilisation de la moyenne des valeurs de DBH_ad par sous_espèce pour les espèces présentant des sous-espèces
-
 guy_ad <- left_join(guy,dbh_ad_df,join_by(sp))
 guy_ad_pierrot <- left_join(guy_ad,dbh_ad_pierrot_df,join_by(sp))#Ajoute les 2 variables de diametre de maturité
 
