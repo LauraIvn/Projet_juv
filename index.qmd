@@ -6,7 +6,14 @@ format:
     keep-tex: true
     # Color example, see "Text color"
     header-includes:
+      \usepackage{dblfloatfix}
+      \usepackage{ragged2e}
       \definecolor{grey}{RGB}{191, 191, 191}
+      \renewcommand{\bottomfraction}{0.8}
+      \renewcommand{\textfraction}{0.1}
+      \renewcommand{\floatpagefraction}{0.8}
+      \usepackage{sidecap}
+      \usepackage[font=footnotesize, justification=justified]{caption}
   stylisharticle-html:
     # Color example, see "Text color"
     css: colors.css
@@ -84,7 +91,8 @@ packages_required <- c(
   "paletteer",
   "corrplot",
   "flextable",
-  "officer"
+  "officer",
+  "ragged2e"
 )
 # Already installed?
 packages_installed <- vapply(
@@ -248,8 +256,8 @@ We selected the best model by looking at 3 diagnostics statistics, the RMSE (Roo
 The best model is the one presented thereafter, Ilum corresponding to the mean Ilum.
 
 Presence or absence of each species in each subplot was recorded in a Y matrix, with i subplots and j species.
-Each variable is stored in a X matrix for each species.
-Each observation yi,j follows a Bernoulli law according to the following equations: 
+For each species, each variable is stored in a covariate matrix $X_{k,j}$for each species.
+Each observation $y_{i,j}$ follows a Bernoulli law according to the following equations: $$y_{i,j} \sim \text{Bernoulli}(P(y_{i,j}=1))$$
 
 With βj,1…5 and Treatmentj,k, k = {1,2,3,4}, parameters taking flat uninformative priors.
 Treatmentj,k is a qualitative variable of  four levels, each one corresponding to a logging treatment or control for k = 1.
@@ -265,6 +273,17 @@ The remaining ones were thinned by 10 because of sample autocorrelation, resulti
 Convergence was assessed by looking at the Gelman-Rubin potential scale reduction factor referred herein as R̂.
 We evaluated the good convergence of each parameter if the corresponding R̂ \< 1.1.
 Tjur R² was computed for each species, and we chose to plot and analyse only species with a Tjur R² \> 5%.
+
+\begin{figure*}[b!]
+  \centering
+  \captionsetup{font=footnotesize}
+  \includegraphics[width=0.8\textwidth]{plotbeta_ilum.png}
+  \caption{\textbf{Effect of each parameter on the probability of sapling
+  occurrence of each species.} White cells indicate that the 90\%
+  credibility interval contains zero. For significant results, the mean of the parameter corresponds to the intensity of color, with red indicating positive mean and blue indicating negative mean. The corresponding table is available
+  in Appendix V.}
+  \label{fig-1}
+\end{figure*}
 
 ## Cox model
 
@@ -296,6 +315,20 @@ We then made sure the species-specific light effects were similar in both models
 
 ## JSDM
 
+::: {#fig-2 fig-env="figure*" fig-pos="t"}
+```{r}
+#| label: Fig. 2 
+#| out-width: 100%
+knitr::include_graphics("vp plot ilum.png")
+```
+
+\textbf{Relative contribution of each variable in the explained variance of sapling occurrence.} For each species, the proportion of variance explained by all the variables is given by the Tjur R² at the top of each column.
+Only species with a Tjur R² \> 5% were plotted and analysed.
+Random: Plot and Random: Subplot are random effects that consider the variability between plots and subplots unexplained by our variables.
+Ilum and Ilum² were grouped for the purpose of clarity and because Ilum² explains very little variance.
+All treatment effects were grouped for the purpose of clarity.
+:::
+
 Though the model including Δ Ilum had lower mean Tjur R², AUC and RMSE, we present some results of a model including only Δ Ilum in Appendix V. G.
 glabra and M.
 coccinea reacted positively to augmentation of canopy openness between 2004 and 2016 (Δ Ilum). 
@@ -308,53 +341,10 @@ rosea and treatment 1, density and TWI for T.
 melinonii.
 Those parameters won’t be analysed and discussed. 
 
-::: {#fig-1 fig-env="figure*" fig-pos="t"}
-```{r}
-#| label: Fig. 1 
-#| out-width: 100% 
-
-load("index.RData")
-
-
-covnames_tot_ilum <- mod_HMSC_tot_ilum$covNames #store true covnames just in case
-mod_HMSC_tot_ilum$covNames <- c("Intercept","Ilum","Ilum²","Treatment 1","Treatment 2","Treatment 3","Density","TWI","Density:TWI")
-par(mar=c(6,11,2.5,0))
-Hmsc::plotBeta(mod_HMSC_tot_ilum,
-         post = postBeta_tot_ilum, 
-         plotTree = F,
-         SpeciesOrder = "Vector",
-         SpVector = which(TjurR2_tot_ilum>0.05),
-         covOrder = "Vector",
-         covVector = c(2,3,4,5,6,7,8,9),
-         spNamesNumbers = c(T,F),
-         covNamesNumbers = c(T,F),
-         param = "Mean",
-         colors=colorRampPalette(c("darkblue","white","red")),cex = c(0.9,0.8,1))
-```
-
-Effect of each parameter on the probability of sapling occurrence of each species.
-White cells indicate that the 90% credibility interval corresponding contains zero.
-For significant results, the mean of the parameter corresponds to the intensity of color, with red indicating positive mean and blue indicating negative mean.
-The corresponding table is available in Appendix V.
-:::
-
-::: {#fig-2 fig-env="figure*" fig-pos="t"}
-```{r}
-#| label: Fig.2 
-#| out-width: 100%  
-knitr::include_graphics("plotbeta_ilum.png")
-```
-
-Effect of each parameter on the probability of sapling occurrence of each species.
-White cells indicate that the 90% credibility interval corresponding contains zero.
-For significant results, the mean of the parameter corresponds to the intensity of color, with red indicating positive mean and blue indicating negative mean.
-The corresponding table is available in Appendix V.
-:::
-
 Ilum significantly affects the probability of occurrence of five of the fifteen species selected, positively for four species (S. globulifera, R. speciosum, Q. rosea and G. glabra) and negatively for I.
 sagotiana (Fig. 1).
 R.
-speciosum showed the strongest reaction to light among all the species (ilum coefficient=0.24), with an occurrence of saplings increasing with light availability.
+speciosum showed the strongest reaction to light among all the species (Ilum coefficient=0.24), with an occurrence of saplings increasing with light availability.
 
 Six species have a hump-shape response to Ilum, reacting significantly to Ilum² (Appendix V).
 However, the parameter values are so small that they can’t be read in Fig.
@@ -373,36 +363,6 @@ The logging treatment has a stronger influence on sapling distribution than Ilum
 B.
 prouacensis and S.
 globulifera are the only ones that show no significant relationships with any logging treatment.
-
-::: {fig-env="figure*" fig-pos="t"}
-```{r}
-#| label: Fig. 2 
-#| out-width: 100%
-df_vp_ilum <- as.data.frame(as.table(VP_tot_ilum$vals[,levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][which(TjurR2_tot_ilum>0.05)]]))#Select species with more than 30 ind and R² > 5%
-colnames(df_vp_ilum) <- c("Variable", "Species", "Variance")
-df_vp_ilum  <- df_vp_ilum |>
-  mutate(Variable = ifelse(Variable=="Random: PAR","Random: Plot",ifelse(Variable=="Random: Placette","Random: Subplot",ifelse(Variable =="SWI","TWI",ifelse(Variable=="Density:SWI","Density:TWI",as.character(Variable)))))) |> 
-  mutate(Variable=factor(Variable,levels=c("Random: Plot","Random: Subplot","Density:TWI","Density","TWI","Treatment","Ilum + Ilum²"))) 
-
-ggplot(df_vp_ilum, aes(x = Species, y = Variance, fill = Variable)) +
-  geom_col() +
-  labs(x = NULL, y = "Explained variance proportion", fill = NULL) +
-  theme_classic() +
-  theme(legend.text = element_text(size=12),
-        legend.position = "right",
-        axis.text.x = element_text(angle = 90, hjust = 1,vjust=1, face = "italic",size=9)
-  )+
-  scale_fill_manual(values =c("#D7D5C5","#DDDDDD", "#97E9D5FF", "#A2CF49FF", "#608F3DFF", "#FCB11CFF","#F4DE3AFF")) +
-  annotate("text",x=levels(as.factor(guy_ad_2015$sp))[c(1,2,4,5,6,7,8,9,10,11,13,14,15,17,19,20,21,22,24)][which(TjurR2_tot_ilum>0.05)],y=1,label=paste(round(TjurR2_tot_ilum[which(TjurR2_tot_ilum>0.05)]*100,digits=1),"%",sep=""),vjust=-0.5,cex=2.5)
-```
-
-Relative contribution of each variable in the explained variance of sapling occurrence.
-For each species, the proportion of variance explained by all the variables is given by the Tjur R² at the top of each column.
-Only species with a Tjur R² \> 5% were plotted and analysed.
-Random: Plot and Random: Subplot are random effects that consider the variability between plots and subplots unexplained by our variables.
-Ilum and Ilum² were grouped for the purpose of clarity and because Ilum² explains very little variance.
-All treatment effects were grouped for the purpose of clarity.
-:::
 
 On average Ilum contributes 7% to sapling occurrence compared to 25% for the density of conspecific mature trees and 15% for TWI.
 For seven of the fifteen species, the density of conspecific mature trees is the main explanatory variable, however, the relative contribution of each variable greatly varies across the different species.
