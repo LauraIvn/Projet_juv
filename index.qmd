@@ -42,6 +42,7 @@ abstract: |
   Light availability is a key factor influencing forest regeneration in tropical rainforests. This study investigated how light availability affects the distribution and survival of saplings from 21 canopy tree species with differing light requirements in the Paracou experimental forestry site in French Guiana. Saplings were defined as trees with a minimum height of 1.30 m and up to 10 cm DBH, while environmental variables were derived from LiDAR campaigns. Our results showed that canopy openness had negative or no significant effect on occurrence for shade-tolerant species, and positive or no significant effect on light-demanding species at sapling stage, which corroborates previous studies. Overall, light availability had a relatively weak influence on sapling distribution compared to other variables, although with considerable variability between species. R. speciosum and E. grandiflora show higher survival probabilities under greater canopy openness. These results suggest that light availability plays a species-dependent role in sapling dynamics, with potentially contrasting effects on distribution and survival. 
 keywords: [light, canopy gap, forest dynamics, regeneration, sapling, distribution, survival, Paracou, French Guiana]
 # Bibliography
+bibliography: references.bib
 reference-section-title: References
 # Language
 lang: en-GB
@@ -153,22 +154,22 @@ set.seed(973)
 
 # Introduction
 
-In tropical rainforests, light-gap disturbances influence tree regeneration (Brokaw, 1985), and thus, tree diversity and forest dynamics (d’Oliveira and Ribas, 2011; Velázquez and Wiegand, 2020).
-Despite the neutral theory (Hubbel, 2001) and disagreement about the effect of gap disturbances on species distribution (Hubbell et al., 1999), many studies still try to understand the relative contribution of canopy gaps in shaping forest structure and dynamics (Sheil and Burslem, 2003).
-Light is one of the most limiting resources in tropical rainforests (Rüger et al., 2011; Velázquez and Wiegand, 2020), and its availability fluctuates in space and in time because of gap dynamics (Canham et al., 1990).
-These fluctuations in understorey light availability influence the distribution (Laurans et al., 2012; Vincent et al., 2011) and the growth-mortality trade-off of saplings of canopy species (Yu et al., 2026).
-Even if this trade-off is well known to occur especially at the sapling stage (Wright et al., 2010), how changes in light availability may influence species distribution and survival at the sapling stage is not fully understood. 
+In tropical rainforests, light-gap disturbances influence tree regeneration [@brokaw1985], and thus, tree diversity and forest dynamics [@doliveira2011; @velazquez2020].
+Despite the neutral theory [@hubbel2001] undefined and disagreement about the effect of gap disturbances on species distribution [@hubbell1999], many studies still try to understand the relative contribution of canopy gaps in shaping forest structure and dynamics [@sheil2003].
+Light is one of the most limiting resources in tropical rainforests [@ruger2011; @velazquez2020], and its availability fluctuates in space and in time because of gap dynamics [@canham1990].
+These fluctuations in understorey light availability influence the distribution [@laurans2012; @vincent2011] and the growth-mortality trade-off of saplings of canopy species [@yu2026].
+Even if this trade-off is well known to occur especially at the sapling stage [@wright2010], how changes in light availability may influence species distribution and survival at the sapling stage is not fully understood. 
 
-The spatial distribution of saplings is shaped by multiple ecological processes, including dispersal limitation and environmental filtering (Vincent et al., 2011).
-Dispersal limitation hypothesis postulates that the occurrence probability of a tree in a given location depends mainly on dispersal success (Flores, 2005; Flores et al., 2006; Götzenberger et al., 2012).
-Environmental filtering occurs when local environmental conditions influence the establishment, growth and survival of individuals (Hubbell et al., 1999; Lusk et al., 2024).
-Shade-tolerant species are generally better able to survive under low-light conditions, whereas light-demanding species are expected to benefit from higher light availability, particularly in terms of growth (Laurans et al., 2012; Vincent et al., 2011; Wright et al., 2010).
+The spatial distribution of saplings is shaped by multiple ecological processes, including dispersal limitation and environmental filtering [@vincent2011].
+Dispersal limitation hypothesis postulates that the occurrence probability of a tree in a given location depends mainly on dispersal success [@flores2005; @flores2006; @gotzenberger2012].
+Environmental filtering occurs when local environmental conditions influence the establishment, growth and survival of individuals [@hubbell1999; @lusk2024].
+Shade-tolerant species are generally better able to survive under low-light conditions, whereas light-demanding species are expected to benefit from higher light availability, particularly in terms of growth [@laurans2012; @vincent2011; @wright2010].
 Saplings represent a key stage in forest regeneration and provide insight into the future composition of a forest stand.
-Although not all saplings will survive to become mature trees, all trees have passed through the sapling stage, during which they were exposed to various environmental filters, including those related to light availability (Berenguer, 2018). 
+Although not all saplings will survive to become mature trees, all trees have passed through the sapling stage, during which they were exposed to various environmental filters, including those related to light availability [@berenguer2018]. 
 
 In French Guiana, previous studies focused mainly on trees with a diameter at breast height (DBH) \> 10 cm.
 We therefore focused on saplings, defined as all stems higher than 1.3 m with DBH \< 10 cm.
-Because sustainable timber production is one of the main goals of the territory (Guitet et al., 2009), it is important to understand the regeneration dynamics and patterns of tree species.
+Because sustainable timber production is one of the main goals of the territory [@guitet2009], it is important to understand the regeneration dynamics and patterns of tree species.
 In particular, investigating the factors influencing their regeneration at earlier developmental stages could provide valuable insights into their future distribution and dynamics. 
 
 This study aims to know how light availability influences the distribution and survival of saplings belonging to 21 canopy tree species in a tropical rainforest in French Guiana.
@@ -183,22 +184,22 @@ Second, we analysed sapling survival over time, from recruitment to death, to ev
 ## STUDY SITE
 
 The study was conducted in a lowland tropical rainforest at the Paracou experimental forestry site (5.2744° N, -52.9237° E) in northern French Guiana.
-The site gets nearly two-thirds of the annual 3041 mm of precipitation between mid-March and mid-June, and less than 50 mm per month in September and October (Yguel et al., 2019).
+The site gets nearly two-thirds of the annual 3041 mm of precipitation between mid-March and mid-June, and less than 50 mm per month in September and October [@yguel2019].
 Our study focused on plots 1 to 12 each measuring 6.25 ha.
 Between 1986 and 1988, nine plots were subject to silvicultural interventions of varying intensity (Appendix I).
 As Paracou is part of the GuyaFor network, in each plot, all trees with a DBH greater than 10 cm have been  inventoried, spatially located and identified to species level since 1984.
 Recruitment, growth and mortality (primary or secondary treefall, or standing death) have been measured annually or biannually since 1984.
-In total, 856,972 measures have been recorded since 1984 (Wagner, 2011).
+In total, 856,972 measures have been recorded since 1984 [@wagner2011].
 
 ## INVENTORY DATA
 
-The sapling dataset comes from the INRA protocol (Hogan et al., 2018).
+The sapling dataset comes from the INRA protocol [@hogan2018].
 In each 6.25 ha plot, there are 64 circular subplots with a radius of 4 m (Appendix II), which represent a total of 759 subplots accounting for 4,744 ha.
 These subplots are situated 55 m from the plot boundaries and are spaced 20 m apart.
 The center of each subplot is marked by a metal stake and thus spatially located.
 Eight surveys have been carried out on the sapling monitoring plots in 1992, 1993, 1995, 2002, 2005, 2008, 2013 and 2016.
 Twenty-five canopy species (Appendix III) were selected because of their commercial potential and because they characterise well the shade-tolerance gradient.
-All individuals of the relevant species measuring more than 1.30 m in height were recorded in the database (Flores, 2005).
+All individuals of the relevant species measuring more than 1.30 m in height were recorded in the database [@flores2005].
 Every census, new individuals were taxonomically identified.
 The DBH, in mm, was measured with a calliper with 0.5 mm precision.
 Individual survival was taken into account from 1993 onwards.
@@ -212,25 +213,24 @@ In total, 6,872 individuals have been recorded since 1992.
 Light availability data were derived from aerial Light Detection And Ranging (LiDAR) campaigns conducted across all plots at the study site in 2004, 2009, and 2015.
 The point clouds from the different campaigns were standardised to ensure consistency between datasets, and used to generate Canopy Height Model (CHM) at a 1 m spatial resolution.
 For each LiDAR campaign, a CHM was derived.
-CHM allowed us to define a canopy gap as 10 continuous pixels with a value lower than 10 m height, which corresponds to a gap of at least 10 m² (Gaquiere, 2024; Hunter et al., 2015).
+CHM allowed us to define a canopy gap as 10 continuous pixels with a value lower than 10 m height, which corresponds to a gap of at least 10 m² [@hunter2015].
 To determine light availability in each subplot we calculated a light index (Ilum) for each LiDAR campaign, by computing the proportion of canopy openness in a 20 m radius of the center of each subplot.
-We chose a 20 m threshold based on a commonly used competition index, the Neighbourhood Crowding Index (NCI), which determines competition in a 20 m radius (Schmitt et al., 2025).
 Ilum was computed for each campaign, and we also calculated the mean of Ilum over these campaigns and the difference in canopy opening between 2004 and 2016 (Δ Ilum).
 
 ### Water availability
 
 To study the effect of the water resource we used the Topographic Wetness Index (TWI) which is a proxy for soil water availability based on the local topography.
 An increase in TWI indicates a lower elevation, and thus, a wetter environment.
-The TWI we used was the one calculated by the SAGA-GIS method, which is adapted for small elevation (Kopecký et al., 2021; Mattivi et al., 2019).
+The TWI we used was the one calculated by the SAGA-GIS method, which is adapted for small elevation [@kopecký2021; @mattivi2019].
 The data were derived from a 1 m resolution Digital Terrain Model (DTM) from an airborne lidar campaign in 2019.
 We extracted the mean TWI of each subplot to approximate water availability within a subplot.
 
 ### Density of conspecific mature trees
 
 For each species within each subplot, we calculated the density of conspecific mature trees within a 20-m radius of the centre of each subplot.
-Here we define a mature tree as a tree potentially able to produce viable fruits (Visser et al., 2016).
+Here we define a mature tree as a tree potentially able to produce viable fruits [@visser2016].
 We assessed if a tree was potentially mature or not, using a DBH threshold as a proxy (Sellan, unpublished data).
-For species without data we used half of the maximum DBH of the species as a proxy for tree maturity (Visser et al., 2016).
+For species without data we used half of the maximum DBH of the species as a proxy for tree maturity [@visser2016].
 The maximum DBH was determined by taking the 95th quantile in Paracou (Appendix IV).
 We used the density function of the spatstat package (v1.64-1; Baddeley et al., 2015) which creates a smoothed density kernel to calculate density of conspecific mature trees.
 Then, we extracted the density of conspecific mature trees within a 20 m radius of the center of each subplots, for each species.
