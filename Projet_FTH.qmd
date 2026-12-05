@@ -81,7 +81,6 @@ juv <- left_join(juv, guy_max, by="sp") |>
   mutate(H13=as.numeric(H13))
 ```
 
-
 ## Species Distribution
 
 ### Presence/Absence
@@ -491,7 +490,7 @@ guy_ad_2015 <- left_join(guy_ad_pierrot,guy_max,join_by(sp)) |>
 save(guy_ad_2015,file="guy_ad_2015.Rdata")
 ```
 
-## Density of conspecifics adults
+## Density of conspecific adults
 
 ```{r}
 guy_ad_plot <- split(guy_ad_2015 |> relocate(Xutm,Yutm),guy_ad_2015$Plot) #Create a df per plot
@@ -547,7 +546,7 @@ save(juv_density,file="juv_density.Rdata")
 
 SDM with the Hmsc package for the 2016 year, with ilum as the main environmental variable
 
-Creation of 2016 abondance dataframe :
+Creation of 2016 abondance dataframe:
 
 ```{r}
 
@@ -561,7 +560,7 @@ Abondance2016 <- Abondance2016 |>
   select(-NANA) 
 ```
 
-Passage en présence-absence:\
+Convert to presence-absence: \
 
 ```{r}
 #Abundance didn't worked we created absence/presence data.
@@ -570,7 +569,7 @@ juvPA2016 <- as.data.frame.matrix(ifelse(Abondance2016==0, 0, 1))
 
 ```
 
-Preparation of the model :
+Preparation of the model:
 
 ## Ilum
 
@@ -666,7 +665,6 @@ TjurR2 <- evaluatemodel$TjurR2
 
 ```
 
-
 ## ilum_mean
 
 ```{r}
@@ -728,8 +726,6 @@ RMSE_mean <- evaluatemodel_mean$RMSE
 TjurR2_mean <- evaluatemodel_mean$TjurR2
 ```
 
-
-
 ## ilum and NCI delta
 
 ```{r}
@@ -785,11 +781,7 @@ RMSE_tot <- evaluatemodel_tot$RMSE
 TjurR2_tot <- evaluatemodel_tot$TjurR2
 ```
 
-
-
-
-
-`
+\`
 
 ## tot_ilum
 
@@ -1051,7 +1043,6 @@ ilum_2= -0.06
 prob=pnorm(Intercept + ilum*x + ilum_2*x^2)
 plot(x=x,y=prob)
 ```
-
 
 # Cox model
 
