@@ -427,33 +427,31 @@ In particular, some species can persist in the understorey in a suppressed state
 Variables that integrate light availability over a long period of time, like NCI (Grote et al., 2013; Schmitt et al., 2023), probably better describe the light conditions over time.
 However, this index is a proxy of light availability through stand measurements and competition for light (Schmitt et al., 2023), whereas our approach focuses on almost direct light measurements.
 
-The density of conspecific mature trees explained the highest variance proportion for half of the studied species, whereas light explains little variance for most of the species, supporting the dispersal limitation hypothesis (Flores, 2005; Flores et al., 2006; Vincent et al., 2011; Götzenberger et al., 2012).
+The density of conspecific mature trees explained the highest variance proportion for half of the studied species, whereas light explains little variance for most of the species, supporting the dispersal limitation hypothesis [@flores2005; @flores2006; @vincent2011; @gotzenberger2012].
 However, for B.
 prouacensis, G.
 glabra, I.
 sagotiana, S.
 sp1, S.
-globulifera and V. michelii, sapling occurrence is better explained by light and water availability (Fig. 2), suggesting an environmental filtering process (Flores et al., 2006; Götzenberger et al., 2012; Lusk et al., 2024).
-However, the absence of a significant effect of density on sapling occurrence could be related to the fact that these species have wide dispersal kernels extending beyond 20 m.
-Previous studies showed that some species had ecological preferences regarding water availability for trees \> 10 cm DBH, meaning that these species are not homogeneously distributed along the water gradient (Allié, 2016).
+globulifera and V. michelii, sapling occurrence is better explained by light and water availability (Fig. 2), suggesting an environmental filtering process [@flores2006; @gotzenberger2012; @lusk2024]. However, the absence of a significant effect of density on sapling occurrence could be related to the fact that these species have wide dispersal kernels extending beyond 20 m. Previous studies showed that some species had ecological preferences regarding water availability for trees \> 10 cm DBH, meaning that these species are not homogeneously distributed along the water gradient [@allie2016].
 If the interaction between TWI and density of conspecific mature trees is taken into account, the water condition requirements of saplings can be determined independently from mature tree occurrence.
 For example, finding more saplings in well watered conditions does not necessarily signify that saplings cannot grow on dry soils, rather that parent trees are mostly present in wet conditions.
 In particular, for trees \> 10 cm, S.
 globulifera and I.
 hostmannii preferentially grow in well watered bottomlands whereas S.
 sp.1 and I.
-sagotiana prefer dryer environments (Schmitt et al., 2021, Allié, 2016).
+sagotiana prefer dryer environments [@schmitt2021; @allie2016].
 We found similar trends for saplings of these species (Fig. 1), even when controlling for the interaction between density and TWI.
 Thus, environmental filtering already impacts these species distribution at the sapling stage.
 
 The high harvest for timberwood of exploited species such as D.
 guianensis, Q.
-rosea and V. americana (Fargeon et al. 2016) has decreased the density of mature trees of those species.
+rosea and V. americana [@fargeon2016] has decreased the density of mature trees of those species.
 Thus, many saplings of these species may come from previously logged mature trees that are not taken into account when computing the density of mature conspecifics.
 This could lead to underestimating the importance of density of conspecific mature trees for these species.
 For example, although we found that D.
-guianensis sapling occurrence was not mainly explained by the density of conspecific mature trees, we would expect occurrence to strongly decrease as distance from the nearest mature tree increases (Flores et al., 2006).
-Furthermore, the logging treatment effect integrates the changes in light conditions over a much longer time scale (Rangel Pinagé et al., 2019) than our light index.
+guianensis sapling occurrence was not mainly explained by the density of conspecific mature trees, we would expect occurrence to strongly decrease as distance from the nearest mature tree increases [@flores2006].
+Furthermore, the logging treatment effect integrates the changes in light conditions over a much longer time scale [@rangelpinage2019] than our light index.
 Our results showed that logging treatments involving high levels of timber harvesting in 1986 still impact the distribution of saplings in 2016.
 In particular, treatment 3 led to high light availability, which mainly favoured fast-growing light-demanding species such as G.
 glabra.
@@ -469,19 +467,14 @@ Moreover, our light index varies within a narrow range (90% of subplots between 
 This means that we cannot draw conclusions about sapling survival at higher light availability, and that may be the reason why we did not find a significant response for most of the species.
 For R.
 speciosum, we also found that sapling survival increases with light availability.
-No information has been found at sapling stage for this species but it was identified as light-demanding for trees \> 10 cm DBH (Favrichon, 1995).
+No information has been found at sapling stage for this species but it was identified as light-demanding for trees \> 10 cm DBH [@favrichon1995].
 Since there is an overlap in the confidence intervals of the light effect size between the two species, we cannot conclude whether or not R.
 speciosum had a higher survival probability compared to E.
 grandiflora when increasing light availability. 
 
-Survival probability is expected to be strongly influenced by the diameter of trees, with larger stems having a better survival probability (Clark et al. 1991; Rüger et al., 2018).
-Taking into account the sapling diameter would be important to better understand the baseline mortality of saplings and to disentangle the effect of light on survival for different diameter classes.
-Moreover, we defined as saplings all stems higher than 1.3 m with DBH \< 10 cm but different developmental stages are mixed in this definition.
-Thus, our sapling definition is based on morphology and not ontogeny.
-For example, seedlings that did not branch yet but have high primary growth could enter the sapling inventory.
-The effect of light may vary between different ontogenic stages (Herault et al., 2010; Rüger et al., 2011) and between species that have many different strategies.
+Survival probability is expected to be strongly influenced by the diameter of trees, with larger stems having a better survival probability [@clark1991; @ruger2018]. Taking into account the sapling diameter would be important to better understand the baseline mortality of saplings and to disentangle the effect of light on survival for different diameter classes. Moreover, we defined as saplings all stems higher than 1.3 m with DBH \< 10 cm but different developmental stages are mixed in this definition. Thus, our sapling definition is based on morphology and not ontogeny. For example, seedlings that did not branch yet but have high primary growth could enter the sapling inventory. The effect of light may vary between different ontogenic stages [@herault2010; @ruger2011] and between species that have many different strategies.
 Our study cannot identify different patterns for these stages because of the experimental design.
-We could use tree height as a proxy for ontogeny since saplings allocate more resources into primary growth rather than second growth (Clark et al. 1991).
+We could use tree height as a proxy for ontogeny since saplings allocate more resources into primary growth rather than second growth [@clark1991].
 Overall, our models explained little variance, especially for light, probably because of the wide tree size range considered.
 Also, we did not include all the community but only some focal species.
 Thus the understory environment is weakly represented in the models.
@@ -496,6 +489,6 @@ Since it concerns only two species, it provides little evidence for our second h
 For several species that have been studied previously, our results corroborate the effect of light on sapling distribution, while using a different method to assess light availability.
 LiDAR-derived canopy openness appears to be a reliable indicator of light availability for predicting sapling distribution and survival, even when canopy opening is very small.
 We also identified the light requirements of R.
-speciosum, which, to our knowledge, had not been identified in previous studies on saplings (Vincent et al. 2011).
+speciosum, which, to our knowledge, had not been identified in previous studies on saplings [@vincent2011].
 To further evaluate how light influences sapling distribution and survival, future studies should assess growth rates.
 Since forest regeneration results from recruitment, survival, and growth, all three processes should be considered to have a comprehensive understanding of regeneration dynamics.
