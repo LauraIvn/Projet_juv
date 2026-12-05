@@ -1,0 +1,458 @@
+---
+title: "Computer tool"
+# Output formats
+format:
+  stylisharticle-pdf:
+    keep-tex: true
+    # Color example, see "Text color"
+    header-includes:
+      \usepackage{dblfloatfix}
+      \usepackage{ragged2e}
+      \definecolor{grey}{RGB}{191, 191, 191}
+      \renewcommand{\bottomfraction}{0.8}
+      \renewcommand{\textfraction}{0.1}
+      \renewcommand{\floatpagefraction}{0.8}
+      \usepackage{sidecap}
+      \usepackage[font=footnotesize, justification=justified]{caption}
+  stylisharticle-html:
+    # Color example, see "Text color"
+    css: colors.css
+# Authors (https://quarto.org/docs/journals/authors.html#author-schema)
+author:
+  - name: John Doe
+    affiliations:
+      - name: Dummy Organization
+        department: Scientific Department
+        address: Somewhere
+        city: City
+        country: Country
+        postal-code: 9999
+    orcid: 0000-0000-0000-0000
+    email: JD@example.org
+    url: https://example.org/
+  - name: His Friend
+  - name: Athird One
+    corresponding: true
+    email: at1@x.com
+    url: https://www.x.com
+    affiliations:
+      - name: Third Affiliation
+# Abstract and Keywords
+abstract: |
+  Light availability is a key factor influencing forest regeneration in tropical rainforests. This study investigated how light availability affects the distribution and survival of saplings from 21 canopy tree species with differing light requirements in the Paracou experimental forestry site in French Guiana. Saplings were defined as trees with a minimum height of 1.30 m and up to 10 cm DBH, while environmental variables were derived from LiDAR campaigns. Our results showed that canopy openness had negative or no significant effect on occurrence for shade-tolerant species, and positive or no significant effect on light-demanding species at sapling stage, which corroborates previous studies. Overall, light availability had a relatively weak influence on sapling distribution compared to other variables, although with considerable variability between species. R. speciosum and E. grandiflora show higher survival probabilities under greater canopy openness. These results suggest that light availability plays a species-dependent role in sapling dynamics, with potentially contrasting effects on distribution and survival. 
+keywords: [template, demo]
+# Bibliography
+reference-section-title: References
+# Language
+lang: en-GB
+otherlangs: fr-FR
+# Code options 
+# https://quarto.org/docs/computations/execution-options.html
+execute:
+  # show code chunk output
+  include: true
+  # Show the code in the output
+  echo: false
+  # Show messages
+  message: false
+  # Show warnings
+  warning: false
+  # Cache code results
+  cache: false
+# Template specific
+journalinfo: "Publication reference"
+archive: "DOI: xxx/xx"
+keywordlabel: Keywords
+corrauthorlabel: Corresponding Author
+editor: 
+  markdown: 
+    wrap: sentence
+---
+
+```{r}
+#| label: Options
+### Customized R options for this document
+# Delete this chunk if you don't use R
+
+# Necessary packages. Add all packages used in the code here.
+packages_required <- c(
+  # R tools, do not modify
+  "knitr",   # to run the code chunks
+  "formatR", # if tidy = TRUE below
+  # Add specific packages here
+  "tidyverse", 
+  "terra",
+  "sf",
+  "ggplot2",
+  "units",
+  "Hmsc",
+  "spatstat",
+  "gridExtra",
+  "paletteer",
+  "corrplot",
+  "flextable",
+  "officer",
+  "ragged2e"
+)
+# Already installed?
+packages_installed <- vapply(
+  packages_required, 
+  FUN = requireNamespace, 
+  FUN.VALUE = TRUE, 
+  quietly = TRUE
+) 
+# Install missing packages
+install.packages(
+  names(packages_installed)[!packages_installed],
+  repos = "https://cran.rstudio.com/",
+  quiet = TRUE
+)
+
+# Allow size='small' or any valid Latex font size in chunk options
+def.chunk.hook <- knitr::knit_hooks$get("chunk")
+knitr::knit_hooks$set(
+  chunk = function(x, options) {
+    x <- def.chunk.hook(x, options)
+    ifelse(
+      options$size == "normalsize", 
+      yes = x,
+      no = paste0("\n \\", options$size, "\n\n", x, "\n\n \\normalsize")
+    )
+  }
+)
+
+# knitr options (https://yihui.org/knitr/options/)
+knitr::opts_chunk$set(
+  # Code chunk automatic format if tidy is TRUE
+  tidy = TRUE, 
+  # Tidy code options: remove blank lines and cut lines after 50 characters
+  tidy.opts = list(blank = FALSE, width.cutoff = 50),
+  # Font size in PDF output
+  size = "scriptsize", 
+  # Select PDF figures in PDF output if PDF file exists beside PNG file
+  knitr.graphics.auto_pdf = TRUE
+)
+# Text width of R functions output
+options(width = 50)
+
+# ggplot style
+library("tidyverse")
+# Function to call in each chunk that produces a figure
+ggtheme_set <- function() {
+  theme_set(theme_bw())
+  theme_update(
+    panel.background = element_rect(fill = "transparent", colour = NA),
+    plot.background = element_rect(fill = "transparent", colour = NA)
+  )
+}
+knitr::opts_chunk$set(dev.args = list(bg = "transparent"))
+
+# Random seed
+set.seed(973)
+```
+
+# Introduction
+
+In tropical rainforests, light-gap disturbances influence tree regeneration (Brokaw, 1985), and thus, tree diversity and forest dynamics (d’Oliveira and Ribas, 2011; Velázquez and Wiegand, 2020).
+Despite the neutral theory (Hubbel, 2001) and disagreement about the effect of gap disturbances on species distribution (Hubbell et al., 1999), many studies still try to understand the relative contribution of tree-fall gaps in shaping forest structure and dynamics (Sheil and Burslem, 2003).
+Light is one of the most limiting resources in tropical rainforests (Rüger et al., 2011; Velázquez and Wiegand, 2020), and its availability fluctuates in space and in time because of gap dynamics (Canham et al., 1990).
+These fluctuations in understorey light availability influence the growth-mortality trade-off of saplings of canopy species (Yu et al., 2026).
+Even if this trade-off is well known to occur especially at the sapling stage (Wright et al., 2010), how changes in light availability may influence species distribution and survival at the sapling stage is not fully understood. 
+
+The spatial distribution of saplings is shaped by multiple ecological processes, including dispersal limitation and environmental filtering (Vincent et al., 2011).
+Dispersal limitation hypothesis postulates that the occurrence probability of a tree in a given location depends mainly on dispersal success (Flores, 2005; Flores et al., 2006; Götzenberger et al., 2012).
+Environmental filtering occurs when local environmental conditions influence the establishment, growth and survival of individuals (Hubbell et al., 1999; Lusk et al., 2024).
+Shade-tolerant species are generally better able to survive under low-light conditions, whereas light-demanding species are expected to benefit from higher light availability, particularly in terms of growth (Laurans et al., 2012; Vincent et al., 2011; Wright et al., 2010).
+Saplings represent a key stage in forest regeneration and provide insight into the future composition of a forest stand.
+Although not all saplings will survive to become adult trees, all trees have passed through the sapling stage, during which they were exposed to various environmental filters, including those related to light availability (Berenguer, 2018). 
+
+In French Guiana, previous studies focused mainly on trees with a diameter at breast height (DBH) \> 10 cm.
+We therefore focused on saplings, defined as all stems higher than 1.3 m with DBH \< 10 cm.
+Because sustainable timber production is one of the main goals of the territory (Guitet et al., 2009), it is important to understand the regeneration dynamics and patterns of commercial tree species.
+In particular, investigating the factors influencing their regeneration at earlier developmental stages could provide valuable insights into their future distribution and dynamics. 
+
+This study aims to know how light availability influences the distribution and survival of saplings belonging to 25 non-pioneer canopy tree species in a tropical rainforest in French Guiana.
+We formulated the following hypotheses: (1) Light availability is an important factor of saplings distribution and influences this distribution differently along the shade-tolerance gradient, with light-demanding species expected to be more strongly affected by light conditions than shade-tolerant species.
+(2) Light-demanding species are expected to have lower survival rates under low-light conditions compared to shade-tolerant species.
+We adopted two complementary approaches based on long-term forest inventory data.
+First, we modelled the occurrence of saplings at a given time to investigate spatial distribution patterns.
+Second, we analysed sapling survival over time, from recruitment to death, to evaluate how light conditions affect their persistence. 
+
+# Material and Methods {#markdown}
+
+## STUDY SITE
+
+The study was conducted in a lowland tropical rainforest at the Paracou experimental forestry site (5.2744° N, -52.9237° E) in northern French Guiana.
+The site gets nearly two-thirds of the annual 3041 mm of precipitation between mid-March and mid-June, and less than 50 mm per month in September and October (Yguel et al., 2019).
+Our study focused on plots 1 to 12 each measuring 6.25 ha.
+Between 1986 and 1988, nine plots were subject to silvicultural interventions of varying intensity (Appendix I).
+As Paracou is part of the Guyafor network, in each plot, all trees with a DBH greater than 10 cm have been  inventoried, spatially located and identified to species level since 1984.
+Recruitment, growth and mortality (primary or secondary treefall, or standing death) have been measured annually since 1984, and, since 1998, on a biennial basis.
+856,972 trees have been recorded since 1984 (Wagner, 2011).
+
+## INVENTORY DATA
+
+The sapling dataset comes from the INRA protocol (Hogan et al., 2018).
+In each 6.25 ha plot, there are 64 circular subplots with a radius of 4 m (Appendix II), which represent a total of 764 subplots accounting for XXha.
+These subplots are situated 55 m from the plot boundaries and are spaced 20 m apart.
+The center of each subplot is marked by a metal stake and thus spatially located.
+Eight surveys have been carried out on the sapling monitoring plots in 1992, 1993, 1995, 2002, 2005, 2008, 2013 and 2016.
+Twenty-five canopy species (Appendix III) were selected because of their commercial potential and because they characterise well the shade-tolerance gradient.
+All individuals of the relevant species measuring more than 1.30 m in height were recorded in the database (Flores, 2005).
+Every census, new individuals were taxonomically identified on the basis of botanical criteria..
+The DBH, in mm, was measured with a calliper with 0.5 mm precision.
+Individual survival was taken into account from 1993 onwards.
+Individuals' height has been measured since 2005 with a telemeter with a precision of 0.5 m.
+In total, 6,872 individuals have been recorded since 1992.
+
+## EXPLANATORY VARIABLE
+
+### Light
+
+Light availability data were derived from LiDAR campaigns conducted across all plots at the study site in 2004, 2009, and 2015.
+The point clouds from the different campaigns were standardised to ensure consistency between datasets, and used to generate Canopy Height Model (CHM) at a 1 m spatial resolution.
+For each LiDAR campaign, a CHM was calculated.
+CHM allowed us to define a canopy gap as 10 continuous pixels with a value lower than 10 m height, which corresponds to a gap of at least 10 m² (Gaquiere, 2024; Hunter et al., 2015).
+To determine light availability in each subplot we calculated a light index (Ilum) for each LiDAR campaign, by computing the proportion of canopy openness in a 20 m radius of the center of each subplot.
+We chose a 20 m threshold based on a commonly used competition index, the Neighbourhood Crowding Index (NCI), which determines competition in a 20 m radius (Schmitt et al., 2025). 
+
+### Water availability
+
+To study the effect of the water resource we used the Topographic Wetness Index (TWI) which is a proxy for soil water availability based on the local topography.
+The TWI we used was the one calculated by the SAGA-GIS method, which is adapted for small elevation (Kopecký et al., 2021; Mattivi et al., 2019).
+The data were derived from a 1 m resolution Digital Terrain Model (DTM) from an airborne lidar campaign in 2019.
+We extracted the mean TWI of each subplot to approximate water availability within a subplot.
+
+### Density of conspecific mature trees
+
+For each species within each subplot, we calculated the density of conspecific mature trees within a 20-m radius of the centre of each subplot.
+Here we define a mature tree as a tree potentially able to produce viable fruits (Visser et al., 2016).
+We assessed if a tree was potentially mature or not, using a DBH threshold as a proxy (Sellan, unpublished data).
+For species without data we used half of the maximum DBH of the species as a proxy for tree maturity (Visser et al., 2016).
+The maximum DBH was determined by taking the 95th quantile in Paracou (Appendix IV).
+We used the density function of the spatstat package (v1.64-1; Baddeley et al., 2015) which creates a smoothed density kernel to calculate density of conspecific mature trees.
+As Paracou plots are distant from each other, this density was computed for each plot and each species.
+Then, we extracted the density of adult trees within a 20 m radius of the center of each subplots, for each species.
+From now on, we will use the term density to refer to the density of conspecific adult trees.
+
+## DATA ANALYSIS
+
+## Joint species distribution model (JSDM)
+
+JSDMs are models used to explicit the link between communities composition and environmental conditions, by determining the effect of each environmental variable on species distribution (Tikhonov et al., 2020).
+We worked with a Bayesian framework using the Hierarchical Modelling of Species Communities (HMSC) package.
+
+The model was run on the last saplings inventory available (2016) and for species presenting at least 30 individuals over all plots this year.
+This led to the exclusion of 6 species: C.
+surinamensis, P. insignis, S.
+decaphylla, S.
+rubra, S.
+speciosa and V. surinamensis.
+Moreover, we tested several models, one including Ilum calculated in 2004, one including a mean Ilum calculated with the 2004, 2009 and 2015 campaigns and one with Δ Ilum which is the difference in canopy opening between 2004 and 2016.
+We also tested the addition of a quadratic effect on Ilum to identify potential optimum light conditions.
+An interaction effect between density and TWI was also added. 
+
+We selected the best model by looking at 3 diagnostics statistics, the RMSE (Root Mean Squared Error), the AUC (Area Under the Curve) and the Tjur R² which measures efficiently the proportion of explained variance in presence-absence models (Tjur, 2009).
+
+Presence or absence of each species in each subplot was recorded in a Y matrix, with i subplots and j species.Each observation $y_{i,j}$ follows a Bernoulli law according to the following equations: $$y_{i,j} \sim \text{Bernoulli}(\Phi(p_{i,j}))$$ With $p_{i,j}$ the probability of species *j* occurring in subplot *i* and $\Phi$ the cumulative distribution function of the standard normal distribution.
+Thus, according to Eqn 1: $$
+\begin{flalign*}
+&\operatorname{probit}(p_{i,j}=1) = \beta_{j,0}+\beta_{j,1}\mathrm{Ilum}_{i}
++\beta_{j,2}\mathrm{Ilum}_{i}^{2} \\
+& +\beta_{j,3}\mathrm{TWI}_{i}+\beta_{j,4}\mathrm{Density}_{i,j}
++\beta_{j,5}\mathrm{Density}_{i,j}:\mathrm{TWI}_{i} \\
+& +\mathrm{Treatment}_{j,k}
+\end{flalign*}
+$$ 
+With $\beta_{j,1...5}$ and $Treatment_{j,k}, k={1,2,3,4}$ parameters of the model. Treatment is a qualitative variable of four levels, each one corresponding to a logging treatment or control for k = 1. All parameters take as flat uninformative priors a normal law centered in zero with a variance given by an inverse Whishart prior (Tikhonov et al., 2020), for fixed effects. Random effects are included at the level of the plot and the subplot and take as prior a gamma distribution.
+
+The posterior distribution of each parameter will indicate to us how environmental variables influence occurrence probability of a species.
+If the 90% credibility interval of a parameter contains zero we can not assess a significant effect of the corresponding variable but sometimes tendencies.
+If the credibility interval contains only positive or negative values, the corresponding variable has respectively a positive or negative effect on the probability of occurrence of a species.
+We scaled and centered every quantitative variable so we can compare parameters values between them.
+
+Hmsc package uses a Markov Chain Monte Carlo Bayesian framework, the model was fit using Gibbs sampling on three chains with 21000 iterations, the first 1000 were used as burn-in.
+The remaining ones were thinned by 10 because of sample autocorrelation, resulting in 2000 remaining samples.
+Convergence was assessed by looking at the Gelman-Rubin potential scale reduction factor referred herein as R̂.
+We evaluated the good convergence of each parameter if the corresponding R̂ \< 1.1.
+Tjur R² was computed for each species, and we chose to plot and analyse only species with a Tjur R² \> 5%.
+
+\begin{figure*}[b!]
+  \centering
+  \captionsetup{font=footnotesize}
+  \includegraphics[width=0.8\textwidth]{plotbeta_ilum.png}
+  \caption{\textbf{Effect of each parameter on the probability of sapling
+  occurrence of each species.} White cells indicate that the 90\%
+  credibility interval contains zero. For significant results, the mean of the parameter corresponds to the intensity of color, with red indicating positive mean and blue indicating negative mean. The corresponding table is available
+  in Appendix V.}
+  \label{fig-1}
+\end{figure*}
+
+## Cox model
+
+A Cox model (Cox & Oakes, 1984) was used to assess the survival probability of the recruits, with the R package survival.
+We defined as recruit any new sapling that entered the inventory during the census period.
+Since our available LiDAR data only begins in 2004, we ran the model between 2002 and 2016.
+To include the 2002 census year, which is two years before the first LiDAR campaign, we made the assumption that canopy openness did not highly change over this time period; and it allowed us to perform more robust analysis. 
+
+The Cox model is based on the probability for an event to occur depending on time and on multiple variables.
+Here we fitted different models with the species, the TWI and different light indexes on all species that had at least 5 recruits that died between 2002 and 2016.
+The tested light indexes were the same as in the JSDM.
+Since the TWI and the light indexes were computed for each subplot, we added a cluster effect to the model to take into account the fact that all individuals within a subplot shared the same TWI and light index.
+The different models were then compared using the Aikaike Information Criteria (Akaike, 1974).
+
+ℎi,j(𝑡) = h0(𝑡) · 𝑒𝑥𝑝(aj+ 𝑏j· TWIi + cj· Ilumi)
+
+i plots
+
+j species
+
+h(t) : probability of dying 
+
+We tested the proportional hazard assumption that implies that the residuals are not correlated to time (Grambsch & Therneau, 1994).
+The global test did not detect a violation, but the p-values of the species and the interaction species:TWI terms were low.
+As a sensitivity analysis, we refitted the model with species as a stratification variable which allows a different baseline mortality for each species.
+We then made sure the species-specific light effects were similar in both models. 
+
+# RESULTS
+
+## JSDM
+
+::: {#fig-2 fig-env="figure*" fig-pos="t"}
+```{r}
+#| label: Fig. 2 
+#| out-width: 100%
+knitr::include_graphics("vp plot ilum.png")
+```
+
+\textbf{Relative contribution of each variable in the explained variance of sapling occurrence.} For each species, the proportion of variance explained by all the variables is given by the Tjur R² at the top of each column.
+Only species with a Tjur R² \> 5% were plotted and analysed.
+Random: Plot and Random: Subplot are random effects that consider the variability between plots and subplots unexplained by our variables.
+Ilum and Ilum² were grouped for the purpose of clarity and because Ilum² explains very little variance.
+All treatment effects were grouped for the purpose of clarity.
+:::
+
+Though the model including Δ Ilum had lower mean Tjur R², AUC and RMSE, we present some results of a model including only Δ Ilum in Appendix V. G.
+glabra and M.
+coccinea reacted positively to augmentation of canopy openness between 2004 and 2016 (Δ Ilum). 
+
+The best model selected by AUC etc..
+was ….
+and was run for 19 species.
+Only four parameters did not show good convergence with R̂ \> 1.1: density for Q.
+rosea and treatment 1, density and TWI for T.
+melinonii.
+Those parameters won’t be analysed and discussed. 
+
+Ilum significantly affects the probability of occurrence of five of the fifteen species selected, positively for four species (S. globulifera, R. speciosum, Q. rosea and G. glabra) and negatively for I.
+sagotiana (Fig. 1).
+R.
+speciosum showed the strongest reaction to light among all the species (Ilum coefficient=0.24), with an occurrence of saplings increasing with light availability.
+
+Six species have a hump-shape response to Ilum, reacting significantly to Ilum² (Appendix V).
+However, the parameter values are so small that they can’t be read in Fig.
+1.
+For eight species, the probability of sapling occurrence is not significantly influenced by any light index (V. americana, V. michelii, T. melinonii, M. coccinea, I. hostmanii, E. grandiflora, E. falcata and D. guianensis).
+
+Most of the species are more likely to be present when there are more conspecific mature trees present within a 20 m radius.
+Only five species (G. glabra, S. globulifera, S. sp1., I. sagotiana and B. prouacensis) do not show any significant relationship between the density of conspecific adults and the probability of sapling occurrence. 
+
+Eight species seem to occur preferentially in dryer environments whereas two species occur in wetter environments (I. hostmannii, S. globulifera).
+The interaction between density and TWI has a positive effect on D.
+guianensis and V. michelii and a negative effect on I.
+hostmanii (Fig. 1).
+
+The logging treatment has a stronger influence on sapling distribution than Ilum, with globally higher mean parameters (Appendix IV).
+B.
+prouacensis and S.
+globulifera are the only ones that show no significant relationships with any logging treatment.
+
+On average Ilum contributes 7% to sapling occurrence compared to 25% for the density of conspecific mature trees and 15% for TWI.
+For seven of the fifteen species, the density of conspecific mature trees is the main explanatory variable, however, the relative contribution of each variable greatly varies across the different species.
+For S.
+globulifera, Ilum and TWI respectively contribute to 24% and 34% of the explained variance against 9% for density.
+On the other hand, for E.
+grandiflora, density contributes to 67% of the explained variance against 5% and 4% for respectively Ilum and TWI.
+Ilum is never the main explanatory variable but its relative importance fluctuates a lot across species from 24% for S.
+globulifera to 2% for I.
+hostmannii.
+TWI mainly influences the distribution of 5 species, B.
+prouacensis, I.
+sagotiana, S.
+globulifera and to a lower extent S.
+sp.1 and V. michelii.
+Logging treatment applied in 1988 strongly influences the distribution of G.
+glabra, and contributes to 66% of the explained variance.
+For all the other species the treatment importance is relatively constant with a mean contribution of 15%.
+
+We fitted the Cox model for 17 species for the survival analysis, representing 1086 recruits of which 202 died.
+The mean of Ilum was the best-supported light index (lowest AIC), and had a significant effect on mortality risk for only two species.
+For E.
+grandiflora, mortality risk decreased significantly with canopy openness (Wald test: p=0.045), with a Hazard Ratio value of 0.11 (i.e. the exponential of the coefficient).
+That means that each percentage point in Ilum multiplies the mortality risk by 0.11.
+However, the wide 95% confidence interval (0.01 – 0.95) suggests an imprecise estimate of the size of the light effect.
+For R.
+speciosum, the mortality risk also decreased significantly with canopy openness (Wald test: p = 0.049, Hazard Ratio = 0.32), with again wide 95% confidence intervals (0.10-1.00) (Fig. 3).
+For the remaining 15 species, the effect was not significant (Appendix VI). 
+
+Expliquer plot
+
+## Cox
+
+We fitted the Cox model for 17 species for the survival analysis, representing 1086 recruits of which 202 died.
+The mean of Ilum was the best-supported light index (lowest AIC), and had a significant effect on mortality risk for only two species.
+For E.
+grandiflora, mortality risk decreased significantly with canopy openness (Wald test: p=0.045), with a Hazard Ratio value of 0.11 (i.e. the exponential of the coefficient).
+That means that each percentage point in Ilum multiplies the mortality risk by 0.11.
+However, the wide 95% confidence interval (0.01 – 0.95) suggests an imprecise estimate of the size of the light effect.
+For R.
+speciosum, the mortality risk also decreased significantly with canopy openness (Wald test: p = 0.049, Hazard Ratio = 0.32), with again wide 95% confidence intervals (0.10-1.00) (Fig. 3).
+For the remaining 15 species, the effect was not significant (Appendix VI). 
+
+Expliquer plot
+
+# Discussion
+
+This study aims to know how light availability influences the saplings’ distribution and survival of 25 non-pioneer canopy tree species in a tropical rainforest in French Guiana.
+First, our results provide limited support for our first hypothesis, as light availability has a relatively weak influence on sapling distribution (Fig. 1), despite considerable interspecific variation in responses (Fig. 2).
+Second, we detect light-driven survival probabilities for two species, both of them having a higher survival probability with the increasing of the canopy openness.
+However, since it concerns only two species, it provides little evidence for our hypothesis.
+
+In accordance with our hypothesis, the responses to light are very variable across species (Fig. 2), especially across the shade-tolerance gradient.
+Saplings of shade-tolerant species, such as I.
+hostmannii, V. americana (Favrichon, 1995) and B.
+prouacensis, did not react significantly to canopy openness.
+Another shade-tolerant species, I.
+sagotiana, even showed a negative response to canopy openness (Fig. 1).
+For non pioneer light-demanding species, results are more contrasted, with G.
+glabra, Q.
+rosea and R.
+speciosum saplings showing positive effects but saplings of other light-demanding species such as D.
+guianensis and V. michelii do not show significant responses.
+Other authors studying light preference in saplings determined that, E.
+grandiflora and B.
+prouacensis were shade-tolerant species and that D.
+guianensis and S.
+sp.1 were not affected by light (Laurans et al., 2012; Vincent et al. 2011), which is consistent with our result for these species indicating no effect of light on sapling occurrence (Fig. 1).
+Other species such as G.
+glabra, Q.
+rosea and V. michelii were determined as light-demanding species (Laurans et al., 2012; Vincent et al. 2011), and we also found a positive effect of light for those species on sapling occurrence (Fig. 1).
+The density of conspecific mature trees explained the highest variance proportion for half of the studied species which support the dispersal limitation process (Flores, 2005; Flores et al., 2006; Vincent et al., 2011; Götzenberger et al., 2012).
+For other species such as B.
+prouacensis, G.
+glabra, I.
+sagotiana, S.
+sp1, S.
+globulifera and V. michelii, sapling occurrence is better explained by light and water availability (Fig. 2), suggesting an environmental filtering process (Flores et al., 2006; Götzenberger et al., 2012; Lusk et al., 2024).
+It can be difficult to determine the ecological preferences of saplings when adults are distributed in specific areas.
+The correlation between twi and density blabblabla 
+
+In particular, for trees \> 10 cm, S.
+globulifera and I.
+hostmannii preferentially grow in well watered bottomlands whereas S.
+sp.1 and I.
+sagotiana prefer dryer environments (Schmitt et al., 2021, Allié, 2016).
+This highlights the fact that saplings of S.
+globulifera and I.
+hostmannii occur preferentially in wetter environments because of ecological reasons.
+Environmental filtering already impacts these species distribution at the sapling stage.
