@@ -294,6 +294,7 @@ dbh_ad_df <- read.csv("donnees/BD/final_reproductive_DBH.csv",header=TRUE,sep=",
   rename(sp=ScientificName,dbh_ad = DBH_reproductive_median) |> 
   select(sp, dbh_ad ) |> 
   mutate(sp= word(sp, 1,2,sep=fixed(" "))) |> # select the two first words to delete subsp ...
+
   summarise(dbh_ad=mean(dbh_ad),.by=sp) # We used mean of subs DBH threshold when there was some
 
 guy_ad <- left_join(guy,dbh_ad_df,join_by(sp))
@@ -1004,6 +1005,7 @@ juvsurvie %>% group_by(sp) %>%
 ```{r}
 # résidus indépendants du temps
 cox.zph(cox2)
+
 
 ggcoxzph(cox.zph(cox2))
 
