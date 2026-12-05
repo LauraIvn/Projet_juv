@@ -155,7 +155,7 @@ set.seed(973)
 # Introduction
 
 In tropical rainforests, light-gap disturbances influence tree regeneration [@brokaw1985], and thus, tree diversity and forest dynamics [@doliveira2011; @velazquez2020].
-Despite the neutral theory [@hubbel2001] undefined and disagreement about the effect of gap disturbances on species distribution [@hubbell1999], many studies still try to understand the relative contribution of canopy gaps in shaping forest structure and dynamics [@sheil2003].
+Despite the neutral theory [@hubbel2001] and disagreement about the effect of gap disturbances on species distribution [@hubbell1999], many studies still try to understand the relative contribution of canopy gaps in shaping forest structure and dynamics [@sheil2003].
 Light is one of the most limiting resources in tropical rainforests [@ruger2011; @velazquez2020], and its availability fluctuates in space and in time because of gap dynamics [@canham1990].
 These fluctuations in understorey light availability influence the distribution [@laurans2012; @vincent2011] and the growth-mortality trade-off of saplings of canopy species [@yu2026].
 Even if this trade-off is well known to occur especially at the sapling stage [@wright2010], how changes in light availability may influence species distribution and survival at the sapling stage is not fully understood. 
@@ -232,15 +232,15 @@ Here we define a mature tree as a tree potentially able to produce viable fruits
 We assessed if a tree was potentially mature or not, using a DBH threshold as a proxy (Sellan, unpublished data).
 For species without data we used half of the maximum DBH of the species as a proxy for tree maturity [@visser2016].
 The maximum DBH was determined by taking the 95th quantile in Paracou (Appendix IV).
-We used the density function of the spatstat package (v1.64-1; Baddeley et al., 2015) which creates a smoothed density kernel to calculate density of conspecific mature trees.
+We used the density function of the spatstat package [v1.64-1; @baddeley2016] which creates a smoothed density kernel to calculate density of conspecific mature trees.
 Then, we extracted the density of conspecific mature trees within a 20 m radius of the center of each subplots, for each species.
-From now on, we will use the term density to refer to the density of conspecific mature trees.
+From now on, we will use the term density to refer to the density of conspecific matur
 
 ## DATA ANALYSIS
 
 ## Joint species distribution model (JSDM)
 
-JSDMs are models used to explicit the link between communities composition and environmental conditions, by determining the effect of each environmental variable on species distribution (Tikhonov et al., 2020).
+JSDMs are models used to explicit the link between communities composition and environmental conditions, by determining the effect of each environmental variable on species distribution [@tikhonov2020].
 We worked with a Bayesian framework using the Hierarchical Modelling of Species Communities (HMSC) package.
 
 The model was run on the last saplings inventory available (2016) and for species presenting at least 30 individuals over all plots this year.
@@ -253,7 +253,7 @@ Moreover, we tested several models, one including Ilum calculated in 2004, one i
 We also tested the addition of a quadratic effect on Ilum to identify potential optimum light conditions.
 An interaction effect between density and TWI was also added. 
 
-We selected the best model by looking at 3 diagnostics statistics, the RMSE (Root Mean Squared Error), the AUC (Area Under the Curve) and the Tjur R² which measures efficiently the proportion of explained variance in presence-absence models (Tjur, 2009).
+We selected the best model by looking at 3 diagnostics statistics, the RMSE (Root Mean Squared Error), the AUC (Area Under the Curve) and the Tjur R² which measures efficiently the proportion of explained variance in presence-absence models [@tjur2009].
 
 Presence or absence of each species in each subplot was recorded in a Y matrix, with i subplots and j species.Each observation $y_{i,j}$ follows a Bernoulli law according to the following equations: $$y_{i,j} \sim \text{Bernoulli}(\Phi(p_{i,j}))$$ With $p_{i,j}$ the probability of species *j* occurring in subplot *i* and $\Phi$ the cumulative distribution function of the standard normal distribution.
 Thus, according to Eqn 1: $$
@@ -266,7 +266,7 @@ Thus, according to Eqn 1: $$
 \end{flalign*}
 $$ With $\beta_{j,1...5}$ and $Treatment_{j,k}, k={1,2,3,4}$ parameters of the model.
 Treatment is a qualitative variable of four levels, each one corresponding to a logging treatment or control for k = 1.
-All parameters take as flat uninformative priors a normal law centered in zero with a variance given by an inverse Whishart prior (Tikhonov et al., 2020), for fixed effects.
+All parameters take as flat uninformative priors a normal law centered in zero with a variance given by an inverse Whishart prior [@tikhonov2020], for fixed effects.
 Random effects are included at the level of the plot and the subplot and take as prior a gamma distribution.
 
 The posterior distribution of each parameter will indicate to us how environmental variables influence occurrence probability of a species.
@@ -293,7 +293,7 @@ Tjur R² was computed for each species, and we chose to plot and analyse only sp
 
 ## Cox model
 
-A Cox model (Cox & Oakes, 1984) was used to assess the survival probability of the recruits, with the R package survival (Therneau, 2015).
+A Cox model [@cox1984] was used to assess the survival probability of the recruits, with the R package survival (Therneau, 2015).
 We defined as recruit any new sapling that entered the inventory during the study period that includes censuses conducted in 2002, 2005, 2008, 2013 and 2016.
 To include the 2002 census year, which is two years before the first LiDAR campaign, we made the assumption that canopy openness did not highly change over this time period. 
 
@@ -433,7 +433,9 @@ prouacensis, G.
 glabra, I.
 sagotiana, S.
 sp1, S.
-globulifera and V. michelii, sapling occurrence is better explained by light and water availability (Fig. 2), suggesting an environmental filtering process [@flores2006; @gotzenberger2012; @lusk2024]. However, the absence of a significant effect of density on sapling occurrence could be related to the fact that these species have wide dispersal kernels extending beyond 20 m. Previous studies showed that some species had ecological preferences regarding water availability for trees \> 10 cm DBH, meaning that these species are not homogeneously distributed along the water gradient [@allie2016].
+globulifera and V. michelii, sapling occurrence is better explained by light and water availability (Fig. 2), suggesting an environmental filtering process [@flores2006; @gotzenberger2012; @lusk2024].
+However, the absence of a significant effect of density on sapling occurrence could be related to the fact that these species have wide dispersal kernels extending beyond 20 m.
+Previous studies showed that some species had ecological preferences regarding water availability for trees \> 10 cm DBH, meaning that these species are not homogeneously distributed along the water gradient [@allie2016].
 If the interaction between TWI and density of conspecific mature trees is taken into account, the water condition requirements of saplings can be determined independently from mature tree occurrence.
 For example, finding more saplings in well watered conditions does not necessarily signify that saplings cannot grow on dry soils, rather that parent trees are mostly present in wet conditions.
 In particular, for trees \> 10 cm, S.
@@ -472,7 +474,12 @@ Since there is an overlap in the confidence intervals of the light effect size b
 speciosum had a higher survival probability compared to E.
 grandiflora when increasing light availability. 
 
-Survival probability is expected to be strongly influenced by the diameter of trees, with larger stems having a better survival probability [@clark1991; @ruger2018]. Taking into account the sapling diameter would be important to better understand the baseline mortality of saplings and to disentangle the effect of light on survival for different diameter classes. Moreover, we defined as saplings all stems higher than 1.3 m with DBH \< 10 cm but different developmental stages are mixed in this definition. Thus, our sapling definition is based on morphology and not ontogeny. For example, seedlings that did not branch yet but have high primary growth could enter the sapling inventory. The effect of light may vary between different ontogenic stages [@herault2010; @ruger2011] and between species that have many different strategies.
+Survival probability is expected to be strongly influenced by the diameter of trees, with larger stems having a better survival probability [@clark1991; @ruger2018].
+Taking into account the sapling diameter would be important to better understand the baseline mortality of saplings and to disentangle the effect of light on survival for different diameter classes.
+Moreover, we defined as saplings all stems higher than 1.3 m with DBH \< 10 cm but different developmental stages are mixed in this definition.
+Thus, our sapling definition is based on morphology and not ontogeny.
+For example, seedlings that did not branch yet but have high primary growth could enter the sapling inventory.
+The effect of light may vary between different ontogenic stages [@herault2010; @ruger2011] and between species that have many different strategies.
 Our study cannot identify different patterns for these stages because of the experimental design.
 We could use tree height as a proxy for ontogeny since saplings allocate more resources into primary growth rather than second growth [@clark1991].
 Overall, our models explained little variance, especially for light, probably because of the wide tree size range considered.
