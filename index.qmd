@@ -293,7 +293,7 @@ Tjur R² was computed for each species, and we chose to plot and analyse only sp
 
 ## Cox model
 
-A Cox model (Cox & Oakes, 1984) was used to assess the survival probability of the recruits, with the R package survival (Therneau, 2015).
+A Cox model (Cox & Oakes, 1984) was used to assess the survival probability of the recruits, with the R package survival \[@therneau2015\].
 We defined as recruit any new sapling that entered the inventory during the study period that includes censuses conducted in 2002, 2005, 2008, 2013 and 2016.
 To include the 2002 census year, which is two years before the first LiDAR campaign, we made the assumption that canopy openness did not highly change over this time period. 
 
@@ -307,9 +307,9 @@ With ℎi,j(𝑡) the probability of dying for j species and i subplots and the 
 We tested several models, one including Ilum calculated in 2004, one including the mean of Ilum and one with Δ Ilum.
 We also tested the addition of a quadratic effect on Ilum.
 Since the model is individual-based, and the TWI and the light indexes were computed for each subplot, we added a cluster effect to the model to take into account the fact that all individuals within a subplot shared the same TWI and light index.
-We then used the Aikaike Information Criteria (AIC) to select the best models (Akaike, 1974).
+We then used the Aikaike Information Criteria (AIC) to select the best models [@akaike1974].
 
-We tested the proportional hazard assumption that implies that the residuals are not correlated to time (Grambsch & Therneau, 1994).
+We tested the proportional hazard assumption that implies that the residuals are not correlated to time [@grambsch1994].
 The global test did not detect a violation (Appendix VI). 
 
 # RESULTS
@@ -397,7 +397,7 @@ For the remaining 15 species, the effect was not significant (Appendix IX). 
 
 The results of the JSDM showed that the effect of canopy openness on sapling occurrence varies between species (Fig. 2), especially along the shade-tolerance gradient.
 Sapling occurrence of shade-tolerant species, such as I.
-hostmannii, V. americana (Favrichon, 1995) and B.
+hostmannii, V. americana [@favrichon1995] and B.
 prouacensis, did not change significantly in response to canopy openness.
 Sapling occurrence of  I.
 sagotiana, another shade-tolerant species, even reduced in response to canopy openness (Fig. 1).
@@ -410,22 +410,21 @@ Previously, E.
 grandiflora and B.
 prouacensis have been identified as shade-tolerant species at sapling stage and D.
 guianensis and S.
-sp.1 as not affected by light availability (Laurans et al., 2012; Vincent et al. 2011; Flores et al., 2006).
+sp.1 as not affected by light availability [@laurans2012; @vincent2011; @flores2006].
 This is consistent with our result for these species indicating no effect of light availability on sapling occurrence (Fig. 1).
 G.
 glabra, Q.
-rosea and V. michelii have been previously identified as light-demanding species (Laurans et al., 2012; Vincent et al. 2011), confirmed by our results which found sapling occurrence increased in response to light availability (Fig. 1).
+rosea and V. michelii have been previously identified as light-demanding species [@laurans2012; @vincent2011], confirmed by our results which found sapling occurrence increased in response to light availability (Fig. 1).
 Light availability seems to increase the probability of occurrence of S.
-globulifera saplings (Fig. 1), however this species also occurs preferentially in wetter environments where treefalls are more frequent (Ferry et al., 2010).
+globulifera saplings (Fig. 1), however this species also occurs preferentially in wetter environments where treefalls are more frequent [@ferry2010].
 Thus we cannot conclude whether or not, S.
 globulifera sapling occurrence is influenced by light availability, because we did not control for the interaction between Ilum and TWI. 
 
-We used canopy openness as a light index but canopy height and understorey crowding also influences the vertical gradient of light and thus understorey light availability (Alexander et al., 2013).
+We used canopy openness as a light index but canopy height and understorey crowding also influences the vertical gradient of light and thus understorey light availability [@alexander2013].
 For example, canopy height is lower in intensively logged plots, independently of canopy openness.
-Since LiDAR is a relatively recent technology, we lack data covering the full life span of saplings because many saplings are likely to be present prior to the first LiDAR campaign (Chang‐Yang et al., 2021).
+Since LiDAR is a relatively recent technology, we lack data covering the full life span of saplings because many saplings are likely to be present prior to the first LiDAR campaign [@chang-yang2021].
 In particular, some species can persist in the understorey in a suppressed state until more favourable light conditions allow them to resume growth.
-Variables that integrate light availability over a long period of time, like NCI (Grote et al., 2013; Schmitt et al., 2023), probably better describe the light conditions over time.
-However, this index is a proxy of light availability through stand measurements and competition for light (Schmitt et al., 2023), whereas our approach focuses on almost direct light measurements.
+Variables that integrate light availability over a long period of time, like NCI [@grote2013; @schmitt2023], probably better describe the light conditions over time. However, this index is a proxy of light availability through stand measurements and competition for light [@schmitt2023], whereas our approach focuses on almost direct light measurements.
 
 The density of conspecific mature trees explained the highest variance proportion for half of the studied species, whereas light explains little variance for most of the species, supporting the dispersal limitation hypothesis [@flores2005; @flores2006; @vincent2011; @gotzenberger2012].
 However, for B.
